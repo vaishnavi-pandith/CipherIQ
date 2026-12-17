@@ -5,10 +5,19 @@ mydomain = cipheriq.test
 myorigin = $mydomain
 inet_interfaces = all
 inet_protocols = ipv4
-mydestination = $myhostname, localhost.$mydomain, localhost, $mydomain
+mydestination = $myhostname, localhost.$mydomain, localhost
 mynetworks = 127.0.0.0/8 172.16.0.0/12 10.0.0.0/8
 relay_domains =
 smtpd_relay_restrictions = permit_mynetworks, reject_unauth_destination
+message_size_limit = 20971520
+
+# Virtual Maildir delivery shared with Dovecot (/var/mail/<user>/)
+virtual_mailbox_domains = cipheriq.test
+virtual_mailbox_base = /var/mail
+virtual_mailbox_maps = lmdb:/etc/postfix/vmailbox
+virtual_minimum_uid = 2000
+virtual_uid_maps = static:2000
+virtual_gid_maps = static:2000
 
 # Lab STARTTLS settings
 smtpd_tls_cert_file = /etc/postfix/certs/mail.pem

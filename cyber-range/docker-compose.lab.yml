@@ -1,49 +1,114 @@
-# Isolated Cyber Range (Sprint 1: Postfix + Dovecot + Alice/Bob endpoints).
+# Isolated Cyber Range (Sprint 2: Postfix + Dovecot Maildir spool + Alice/Bob PQC endpoints).
 # Composable with root docker-compose.yml:
 #   docker compose -f docker-compose.yml -f cyber-range/docker-compose.lab.yml up -d
 
 services:
   postfix:
     build:
-      context: ./postfix
+      context: ./cyber-range/postfix
       dockerfile: Dockerfile
     hostname: mail.cipheriq.test
     ports:
       - "127.0.0.1:2525:25"
       - "127.0.0.1:5870:587"
+    volumes:
+      - mail_spool:/var/mail
     networks:
       - cipheriq_lab
 
   dovecot:
     build:
-      context: ./dovecot
+      context: ./cyber-range/dovecot
       dockerfile: Dockerfile
     hostname: imap.cipheriq.test
     ports:
       - "127.0.0.1:1143:143"
       - "127.0.0.1:1993:993"
+    volumes:
+      - mail_spool:/var/mail
     networks:
       - cipheriq_lab
 
   endpoint-alice:
     build:
-      context: ../endpoint
+      context: ./endpoint
       dockerfile: Dockerfile
-    command: ["python", "selftest.py"]
+    environment:
+      ENDPOINT_ID: endpoint-alice
+      ENDPOINT_EMAIL: alice@cipheriq.test
+      ENDPOINT_BRIDGE_PORT: "8101"
+      ENDPOINT_BRIDGE_TOKEN: ${ENDPOINT_BRIDGE_TOKEN:-cipheriq-local-bridge-token}
+      ENDPOINT_DATA_DIR: /var/lib/cipheriq-endpoint
+      ENDPOINT_KEYSTORE_PASSPHRASE: ${ALICE_KEYSTORE_PASSPHRASE:-alice-lab-keystore-secret}
+      CONTROL_PLANE_URL: http://backend:8000
+      TENANT_SLUG: tenant-a
+      AUTH_SECRET_KEY: ${AUTH_SECRET_KEY:-cipheriq-local-dev-secret-key-change-before-prod-32b}
+      LAB_MODE: ${LAB_MODE:-true}
+      AUTO_ENROLL: "true"
+      ENABLE_SMTP_PROXY: "true"
+      SMTP_PROXY_HOST: 0.0.0.0
+      SMTP_PROXY_PORT: "1025"
+      UPSTREAM_SMTP_HOST: postfix
+      UPSTREAM_SMTP_PORT: "25"
+      UPSTREAM_IMAP_HOST: dovecot
+      UPSTREAM_IMAP_PORT: "143"
+      UPSTREAM_IMAP_USER: alice
+      UPSTREAM_IMAP_PASSWORD: ${ALICE_IMAP_PASSWORD:-lab-alice-pass}
     ports:
       - "127.0.0.1:8101:8101"
+      - "127.0.0.1:1025:1025"
+    volumes:
+      - alice_endpoint_data:/var/lib/cipheriq-endpoint
+    depends_on:
+      - backend
+      - postfix
+      - dovecot
     networks:
       - cipheriq_lab
+      - cipheriq_core
 
   endpoint-bob:
     build:
-      context: ../endpoint
+      context: ./endpoint
       dockerfile: Dockerfile
-    command: ["python", "selftest.py"]
+    environment:
+      ENDPOINT_ID: endpoint-bob
+      ENDPOINT_EMAIL: bob@cipheriq.test
+      ENDPOINT_BRIDGE_PORT: "8102"
+      ENDPOINT_BRIDGE_TOKEN: ${ENDPOINT_BRIDGE_TOKEN:-cipheriq-local-bridge-token}
+      ENDPOINT_DATA_DIR: /var/lib/cipheriq-endpoint
+      ENDPOINT_KEYSTORE_PASSPHRASE: ${BOB_KEYSTORE_PASSPHRASE:-bob-lab-keystore-secret}
+      CONTROL_PLANE_URL: http://backend:8000
+      TENANT_SLUG: tenant-a
+      AUTH_SECRET_KEY: ${AUTH_SECRET_KEY:-cipheriq-local-dev-secret-key-change-before-prod-32b}
+      LAB_MODE: ${LAB_MODE:-true}
+      AUTO_ENROLL: "true"
+      ENABLE_SMTP_PROXY: "true"
+      SMTP_PROXY_HOST: 0.0.0.0
+      SMTP_PROXY_PORT: "1026"
+      UPSTREAM_SMTP_HOST: postfix
+      UPSTREAM_SMTP_PORT: "25"
+      UPSTREAM_IMAP_HOST: dovecot
+      UPSTREAM_IMAP_PORT: "143"
+      UPSTREAM_IMAP_USER: bob
+      UPSTREAM_IMAP_PASSWORD: ${BOB_IMAP_PASSWORD:-lab-bob-pass}
     ports:
       - "127.0.0.1:8102:8102"
+      - "127.0.0.1:1026:1026"
+    volumes:
+      - bob_endpoint_data:/var/lib/cipheriq-endpoint
+    depends_on:
+      - backend
+      - postfix
+      - dovecot
     networks:
       - cipheriq_lab
+      - cipheriq_core
+
+volumes:
+  mail_spool:
+  alice_endpoint_data:
+  bob_endpoint_data:
 
 networks:
   cipheriq_lab:
