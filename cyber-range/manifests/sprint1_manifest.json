@@ -1,0 +1,74 @@
+{
+  "generator_version": "1.0.0",
+  "base_timestamp_utc": 1765960000,
+  "topology": "cipheriq_lab (isolated synthetic .test endpoints)",
+  "scenarios": [
+    {
+      "scenario_id": "S01",
+      "filename": "s01_tls13_classical.pcap",
+      "sha256": "ddb3958b1da5c4ef0b876756a7e0aaf2da4dbcadd488b0002ec62e427b3a287f",
+      "size_bytes": 1306,
+      "description": "SMTP STARTTLS with TLS 1.3 and classical X25519 key share",
+      "expected_protocol": "SMTP+STARTTLS",
+      "expected_rules": [
+        "KEX_CLASSICAL",
+        "OBSERVABILITY_GAP"
+      ],
+      "split": "validation"
+    },
+    {
+      "scenario_id": "S02",
+      "filename": "s02_plaintext_smtp.pcap",
+      "sha256": "9b74632fcd35c77b369cd1828209e484e9ee45435d1e8b2d6d9413c979a1bcf2",
+      "size_bytes": 1483,
+      "description": "Controlled plaintext SMTP mail session",
+      "expected_protocol": "SMTP",
+      "expected_rules": [
+        "MAIL_PLAINTEXT",
+        "UPGRADE_MISSING"
+      ],
+      "split": "validation"
+    },
+    {
+      "scenario_id": "S03",
+      "filename": "s03_deprecated_tls10.pcap",
+      "sha256": "6c5687ebbf61fff1f89ad1c089cc5e1f7706a8cfd6d4d54ce71c95ad7c049a7c",
+      "size_bytes": 1132,
+      "description": "SMTP STARTTLS with deprecated TLS 1.0 and static RSA 3DES cipher",
+      "expected_protocol": "SMTP+STARTTLS",
+      "expected_rules": [
+        "TLS_DEPRECATED",
+        "TLS_WEAK_CIPHER",
+        "KEX_NO_FS",
+        "KEX_CLASSICAL"
+      ],
+      "split": "validation"
+    },
+    {
+      "scenario_id": "S04",
+      "filename": "s04_missing_starttls.pcap",
+      "sha256": "f90a05d92d607216f381ad933e176882ff3e5792010224b83e8af9a3ea1f4498",
+      "size_bytes": 1076,
+      "description": "Server advertises STARTTLS but client continues without upgrading",
+      "expected_protocol": "SMTP",
+      "expected_rules": [
+        "UPGRADE_MISSING",
+        "MAIL_PLAINTEXT"
+      ],
+      "split": "test"
+    },
+    {
+      "scenario_id": "S05",
+      "filename": "s05_untrusted_cert.pcap",
+      "sha256": "cad2e53fbb449ce9fb74f52affad91aaa0075221e7793a46c4ca679f8dc3df99",
+      "size_bytes": 1372,
+      "description": "SMTP STARTTLS TLS 1.2 with visible expired self-signed certificate",
+      "expected_protocol": "SMTP+STARTTLS",
+      "expected_rules": [
+        "CERT_INVALID",
+        "KEX_CLASSICAL"
+      ],
+      "split": "test"
+    }
+  ]
+}

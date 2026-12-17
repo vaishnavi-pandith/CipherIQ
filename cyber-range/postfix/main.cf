@@ -1,0 +1,19 @@
+# Isolated CipherIQ Cyber Range Postfix configuration (no public mail relaying)
+compatibility_level = 3.6
+myhostname = mail.cipheriq.test
+mydomain = cipheriq.test
+myorigin = $mydomain
+inet_interfaces = all
+inet_protocols = ipv4
+mydestination = $myhostname, localhost.$mydomain, localhost, $mydomain
+mynetworks = 127.0.0.0/8 172.16.0.0/12 10.0.0.0/8
+relay_domains =
+smtpd_relay_restrictions = permit_mynetworks, reject_unauth_destination
+
+# Lab STARTTLS settings
+smtpd_tls_cert_file = /etc/postfix/certs/mail.pem
+smtpd_tls_key_file = /etc/postfix/certs/mail.key
+smtpd_tls_security_level = may
+smtpd_tls_protocols = >=TLSv1.2
+smtpd_tls_loglevel = 1
+maillog_file = /dev/stdout
