@@ -1,0 +1,120 @@
+{
+  "doc_id": "RFC-8446",
+  "title": "RFC 8446 — The Transport Layer Security (TLS) Protocol Version 1.3",
+  "publisher": "IETF",
+  "edition": "August 2018 (with RFC 8996 TLS 1.0/1.1 Deprecation)",
+  "canonical_url": "https://www.rfc-editor.org/rfc/rfc8446",
+  "license": "IETF Trust",
+  "reviewed_status": "approved",
+  "sections": [
+    {
+      "section": "Section 1 & Section 4.1: TLS 1.3 Handshake and Forward Secrecy",
+      "keywords": ["RFC 8446", "TLS 1.3", "forward secrecy", "ClientHello", "ServerHello", "key_share"],
+      "text": "TLS 1.3 removes static RSA key transport and non-ephemeral Diffie-Hellman, mandating ephemeral key exchange (ECDHE or FFDHE) for forward secrecy. In passive captures, ClientHello and ServerHello reveal offered cipher suites, supported_groups, and the selected key_share group (typically classical X25519 or secp256r1)."
+    },
+    {
+      "section": "Section 4.4: Encrypted Handshake Messages and Passive Observability Gaps",
+      "keywords": ["TLS 1.3", "OBSERVABILITY_GAP", "certificate", "passive capture", "unknown"],
+      "text": "Unlike TLS 1.2, TLS 1.3 encrypts ServerHello extensions after the key share, EncryptedExtensions, and the server Certificate chain. Passive network capture cannot verify server certificate validity or inner SMTP/IMAP MIME payloads on TLS 1.3 connections; forensic rules must label unobservable fields as OBSERVABILITY_GAP / unknown and rely on authorized active probes or endpoint telemetry."
+    },
+    {
+      "section": "Section 9 & RFC 8996: Cipher Separation and Deprecated TLS Versions",
+      "keywords": ["TLS 1.0", "TLS 1.1", "RFC 8996", "AES-256-GCM", "classical KEX", "TLS_DEPRECATED"],
+      "text": "TLS 1.3 cipher suites (such as TLS_AES_256_GCM_SHA384) specify only the AEAD cipher and HKDF hash, independent of key exchange and authentication. Observing a modern AES-256-GCM cipher suite does not imply post-quantum key exchange. TLS 1.0 and TLS 1.1 are formally deprecated by RFC 8996 due to structural weaknesses and weak cipher support."
+    }
+  ],
+  "entities": [
+    {
+      "label": "Standard",
+      "canonical_id": "RFC-8446",
+      "name": "IETF RFC 8446 (TLS 1.3)",
+      "description": "Transport Layer Security Protocol Version 1.3 specification."
+    },
+    {
+      "label": "Standard",
+      "canonical_id": "RFC-8996",
+      "name": "IETF RFC 8996 (Deprecating TLS 1.0 and TLS 1.1)",
+      "description": "Formal deprecation of TLS 1.0 and TLS 1.1."
+    },
+    {
+      "label": "Protocol",
+      "canonical_id": "TLS_1_3",
+      "name": "TLS 1.3",
+      "description": "Modern transport security protocol with mandatory ephemeral key exchange."
+    },
+    {
+      "label": "Protocol",
+      "canonical_id": "TLS_1_2",
+      "name": "TLS 1.2",
+      "description": "Legacy transport security protocol requiring careful AEAD and ECDHE configuration."
+    },
+    {
+      "label": "Protocol",
+      "canonical_id": "TLS_1_0",
+      "name": "TLS 1.0",
+      "description": "Deprecated TLS version prohibited by RFC 8996."
+    },
+    {
+      "label": "Protocol",
+      "canonical_id": "TLS_1_1",
+      "name": "TLS 1.1",
+      "description": "Deprecated TLS version prohibited by RFC 8996."
+    },
+    {
+      "label": "CryptoAlgorithm",
+      "canonical_id": "AES-256-GCM",
+      "name": "AES-256-GCM",
+      "category": "symmetric-aead",
+      "description": "Authenticated encryption with associated data using 256-bit AES keys."
+    },
+    {
+      "label": "Remediation",
+      "canonical_id": "REM-UPGRADE-TLS13",
+      "name": "Upgrade Mail Transport to TLS 1.3",
+      "description": "Disable TLS 1.0/1.1 and weak ciphers on Postfix/Dovecot and enforce TLS 1.2+/1.3 with AEAD.",
+      "prerequisites": ["authorized-change-window", "server-cert-valid"]
+    }
+  ],
+  "relations": [
+    {
+      "source_label": "Protocol",
+      "source_id": "TLS_1_3",
+      "type": "STANDARDIZED_BY",
+      "target_label": "Standard",
+      "target_id": "RFC-8446",
+      "properties": {"section": "Section 1"}
+    },
+    {
+      "source_label": "Protocol",
+      "source_id": "TLS_1_0",
+      "type": "STANDARDIZED_BY",
+      "target_label": "Standard",
+      "target_id": "RFC-8996",
+      "properties": {"status": "deprecated"}
+    },
+    {
+      "source_label": "Protocol",
+      "source_id": "TLS_1_1",
+      "type": "STANDARDIZED_BY",
+      "target_label": "Standard",
+      "target_id": "RFC-8996",
+      "properties": {"status": "deprecated"}
+    },
+    {
+      "source_label": "Remediation",
+      "source_id": "REM-HYBRID-PQC-V1",
+      "type": "REQUIRES",
+      "target_label": "CryptoAlgorithm",
+      "target_id": "AES-256-GCM",
+      "properties": {"role": "content_aead"}
+    },
+    {
+      "source_label": "Remediation",
+      "source_id": "REM-UPGRADE-TLS13",
+      "type": "REQUIRES",
+      "target_label": "Protocol",
+      "target_id": "TLS_1_3",
+      "properties": {"minimum_tls": "1.2"}
+    }
+  ]
+}

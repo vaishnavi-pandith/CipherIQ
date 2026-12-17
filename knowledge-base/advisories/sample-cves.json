@@ -1,0 +1,185 @@
+{
+  "doc_id": "ADVISORY-BUNDLE-2026-01",
+  "title": "Curated Cryptographic & Email Transport Threat Advisories",
+  "publisher": "CipherIQ Curated (NVD/CWE/NIST)",
+  "edition": "v1.0",
+  "canonical_url": "https://cwe.mitre.org/data/definitions/327.html",
+  "license": "Public Curated Metadata",
+  "reviewed_status": "approved",
+  "sections": [
+    {
+      "section": "Advisory 1: Harvest Now, Decrypt Later (HNDL) on Classical Key Establishment",
+      "keywords": ["HNDL", "HNDL-THREAT-001", "X25519", "RSA", "ECDHE", "KEX_CLASSICAL", "quantum"],
+      "text": "HNDL-THREAT-001 describes passive collection of classically encrypted email transport or content today for future decryption by a fault-tolerant quantum computer running Shor's algorithm. Classical X25519, ECDHE-P256, and RSA key establishment provide zero post-quantum confidentiality when used without a hybrid PQ KEM such as ML-KEM-768. Exposure severity scales with asset confidentiality lifetime."
+    },
+    {
+      "section": "Advisory 2: CWE-327 Broken or Risky Cryptographic Algorithm & Deprecated TLS",
+      "keywords": ["CWE-327", "TLS_DEPRECATED", "TLS_WEAK_CIPHER", "KEX_NO_FS", "TLS 1.0", "TLS 1.1", "RC4", "3DES"],
+      "text": "CWE-327 covers use of broken or risky cryptographic protocols and algorithms including TLS 1.0, TLS 1.1, non-forward-secret static RSA key exchange (KEX_NO_FS), and weak ciphers such as RC4, 3DES, or CBC-SHA1. Mitigate by upgrading mail server TLS profiles to TLS 1.2+/1.3 with ephemeral key exchange and AEAD ciphers."
+    },
+    {
+      "section": "Advisory 3: CWE-319 Cleartext Mail & CWE-295 Certificate Validation",
+      "keywords": ["CWE-319", "CWE-295", "MAIL_PLAINTEXT", "UPGRADE_MISSING", "CERT_INVALID", "CVE-2023-48795"],
+      "text": "CWE-319 addresses cleartext transmission over unencrypted SMTP/IMAP/POP3 sessions or stripped STARTTLS (MAIL_PLAINTEXT, UPGRADE_MISSING). CWE-295 addresses expired, untrusted, or hostname-mismatched X.509 certificates (CERT_INVALID). Additionally, prefix-truncation/downgrade weaknesses (cf. CVE-2023-48795 pattern) underscore why transcript-bound negotiation and fail-closed policy enforcement are mandatory."
+    }
+  ],
+  "entities": [
+    {
+      "label": "Threat",
+      "canonical_id": "HNDL-THREAT-001",
+      "name": "Harvest Now, Decrypt Later (Quantum CRQC Threat)",
+      "description": "Long-term confidentiality risk for classical RSA/ECC/X25519 traffic recorded prior to quantum migration."
+    },
+    {
+      "label": "Vulnerability",
+      "canonical_id": "CWE-327",
+      "name": "CWE-327: Use of a Broken or Risky Cryptographic Algorithm",
+      "description": "Deprecated TLS 1.0/1.1, static RSA without forward secrecy, or weak cipher suites."
+    },
+    {
+      "label": "Vulnerability",
+      "canonical_id": "CWE-319",
+      "name": "CWE-319: Cleartext Transmission of Sensitive Information",
+      "description": "Unencrypted SMTP/IMAP/POP3 traffic or missing STARTTLS upgrade."
+    },
+    {
+      "label": "Vulnerability",
+      "canonical_id": "CWE-295",
+      "name": "CWE-295: Improper Certificate Validation",
+      "description": "Expired, self-signed untrusted, or hostname-mismatched TLS certificates."
+    },
+    {
+      "label": "Vulnerability",
+      "canonical_id": "CVE-2023-48795",
+      "name": "CVE-2023-48795 (Protocol Handshake Downgrade Pattern)",
+      "description": "Reference advisory illustrating protocol extension stripping / downgrade resilience requirements."
+    },
+    {
+      "label": "CryptoAlgorithm",
+      "canonical_id": "RSA-2048",
+      "name": "RSA-2048",
+      "category": "classical-asymmetric",
+      "description": "Classical RSA 2048-bit key exchange/signature vulnerable to Shor's algorithm."
+    },
+    {
+      "label": "CryptoAlgorithm",
+      "canonical_id": "ECDHE-P256",
+      "name": "ECDHE-secp256r1",
+      "category": "classical-kex",
+      "description": "Classical NIST P-256 ephemeral ECDH key exchange."
+    },
+    {
+      "label": "CryptoAlgorithm",
+      "canonical_id": "PLAINTEXT",
+      "name": "PLAINTEXT",
+      "category": "unencrypted",
+      "description": "No cryptographic transport or message confidentiality applied."
+    },
+    {
+      "label": "Remediation",
+      "canonical_id": "REM-FIX-CERT-TRUST",
+      "name": "Provision Valid Trusted TLS Certificates",
+      "description": "Replace expired or untrusted mail-server certificates and enforce hostname/chain verification.",
+      "prerequisites": ["authorized-ca-issuance", "dns-san-match"]
+    }
+  ],
+  "relations": [
+    {
+      "source_label": "CryptoAlgorithm",
+      "source_id": "X25519",
+      "type": "VULNERABLE_TO",
+      "target_label": "Threat",
+      "target_id": "HNDL-THREAT-001",
+      "properties": {
+        "condition": "classical-only key establishment without hybrid PQC protection",
+        "qualified": true
+      }
+    },
+    {
+      "source_label": "CryptoAlgorithm",
+      "source_id": "RSA-2048",
+      "type": "VULNERABLE_TO",
+      "target_label": "Threat",
+      "target_id": "HNDL-THREAT-001",
+      "properties": {
+        "condition": "classical-only key establishment without hybrid PQC protection",
+        "qualified": true
+      }
+    },
+    {
+      "source_label": "CryptoAlgorithm",
+      "source_id": "ECDHE-P256",
+      "type": "VULNERABLE_TO",
+      "target_label": "Threat",
+      "target_id": "HNDL-THREAT-001",
+      "properties": {
+        "condition": "classical-only key establishment without hybrid PQC protection",
+        "qualified": true
+      }
+    },
+    {
+      "source_label": "Protocol",
+      "source_id": "TLS_1_0",
+      "type": "VULNERABLE_TO",
+      "target_label": "Vulnerability",
+      "target_id": "CWE-327",
+      "properties": {"condition": "deprecated protocol version negotiated"}
+    },
+    {
+      "source_label": "Protocol",
+      "source_id": "TLS_1_1",
+      "type": "VULNERABLE_TO",
+      "target_label": "Vulnerability",
+      "target_id": "CWE-327",
+      "properties": {"condition": "deprecated protocol version negotiated"}
+    },
+    {
+      "source_label": "CryptoAlgorithm",
+      "source_id": "PLAINTEXT",
+      "type": "VULNERABLE_TO",
+      "target_label": "Vulnerability",
+      "target_id": "CWE-319",
+      "properties": {"condition": "unencrypted session or unencrypted MIME body"}
+    },
+    {
+      "source_label": "Threat",
+      "source_id": "HNDL-THREAT-001",
+      "type": "MITIGATED_BY",
+      "target_label": "Remediation",
+      "target_id": "REM-HYBRID-PQC-V1",
+      "properties": {"scope": "message-content-confidentiality"}
+    },
+    {
+      "source_label": "Vulnerability",
+      "source_id": "CWE-327",
+      "type": "MITIGATED_BY",
+      "target_label": "Remediation",
+      "target_id": "REM-UPGRADE-TLS13",
+      "properties": {"scope": "transport-layer"}
+    },
+    {
+      "source_label": "Vulnerability",
+      "source_id": "CWE-319",
+      "type": "MITIGATED_BY",
+      "target_label": "Remediation",
+      "target_id": "REM-ENFORCE-STARTTLS",
+      "properties": {"scope": "transport-layer"}
+    },
+    {
+      "source_label": "Vulnerability",
+      "source_id": "CWE-319",
+      "type": "MITIGATED_BY",
+      "target_label": "Remediation",
+      "target_id": "REM-HYBRID-PQC-V1",
+      "properties": {"scope": "message-content-confidentiality"}
+    },
+    {
+      "source_label": "Vulnerability",
+      "source_id": "CWE-295",
+      "type": "MITIGATED_BY",
+      "target_label": "Remediation",
+      "target_id": "REM-FIX-CERT-TRUST",
+      "properties": {"scope": "transport-authentication"}
+    }
+  ]
+}

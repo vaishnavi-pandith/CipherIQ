@@ -1,0 +1,56 @@
+{
+  "manifest_version": "1.0",
+  "generated_at": "2026-12-17T00:00:00Z",
+  "sources": [
+    {
+      "doc_id": "NIST-FIPS-203",
+      "path": "nist/fips-203-ml-kem.json",
+      "sha256": "1242519187df3682fb710ace47748214e81a5680256b30eb702992a37db9480c",
+      "edition": "Final (August 2024)",
+      "publisher": "NIST",
+      "canonical_url": "https://csrc.nist.gov/pubs/fips/203/final",
+      "license": "Public Domain",
+      "reviewed_status": "approved"
+    },
+    {
+      "doc_id": "NIST-FIPS-204",
+      "path": "nist/fips-204-ml-dsa.json",
+      "sha256": "2b025ab5c6d3db89a37186ce03e29bf56f3b887ed8861399c43ed2919d65c81d",
+      "edition": "Final (August 2024)",
+      "publisher": "NIST",
+      "canonical_url": "https://csrc.nist.gov/pubs/fips/204/final",
+      "license": "Public Domain",
+      "reviewed_status": "approved"
+    },
+    {
+      "doc_id": "RFC-8446",
+      "path": "rfc/rfc-8446-tls13.json",
+      "sha256": "82229bea13bdb0e995eb1bf867ad134eea4f42d2d5edc7c2e1f7cf25b3f89de8",
+      "edition": "August 2018 (with RFC 8996 TLS 1.0/1.1 Deprecation)",
+      "publisher": "IETF",
+      "canonical_url": "https://www.rfc-editor.org/rfc/rfc8446",
+      "license": "IETF Trust",
+      "reviewed_status": "approved"
+    },
+    {
+      "doc_id": "RFC-3207",
+      "path": "rfc/rfc-5321-3207-smtp-starttls.json",
+      "sha256": "c3fdcbb3c93d86558429c4e26911c1aa2930edb4d1bb341c093d135f6a76c6ee",
+      "edition": "RFC 5321 (October 2008) / RFC 3207 (February 2002)",
+      "publisher": "IETF",
+      "canonical_url": "https://www.rfc-editor.org/rfc/rfc3207",
+      "license": "IETF Trust",
+      "reviewed_status": "approved"
+    },
+    {
+      "doc_id": "ADVISORY-BUNDLE-2026-01",
+      "path": "advisories/sample-cves.json",
+      "sha256": "9fe2a9a7bb464ba2b48cfe363c76e36f8a6f9c13330d07921207a03b25de5196",
+      "edition": "v1.0",
+      "publisher": "CipherIQ Curated (NVD/CWE/NIST)",
+      "canonical_url": "https://cwe.mitre.org/data/definitions/327.html",
+      "license": "Public Curated Metadata",
+      "reviewed_status": "approved"
+    }
+  ]
+}

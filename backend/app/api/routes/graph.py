@@ -4,6 +4,8 @@ from fastapi import APIRouter, Depends
 
 from app.auth.rbac import AuthContext, require_roles
 from app.core.errors import AppError
+from app.knowledge.retrieval import HybridGraphRAGService
+from app.knowledge.store import GraphStore, get_graph_store
 from app.schemas.graph import (
     GraphQueryRequest,
     GraphQueryResponse,
@@ -70,7 +72,8 @@ def list_graph_templates(
 @router.post("/graph/query", response_model=GraphQueryResponse)
 def query_graph(
     body: GraphQueryRequest,
-    _auth: AuthContext = Depends(require_roles("analyst")),
+    auth: AuthContext = Depends(require_roles("analyst", "admin")),
+    store: GraphStore = Depends(get_graph_store),
 ) -> GraphQueryResponse:
     template = _TEMPLATES_BY_ID[body.template_id]
     missing = [p for p in template.required_params if p not in body.params]
@@ -86,16 +89,27 @@ def query_graph(
             code="GRAPH_TEMPLATE_PARAM_FORBIDDEN",
             message="tenant_id is derived from the authenticated token and cannot be supplied",
         )
-    return GraphQueryResponse(nodes=[], edges=[], evidence_refs=[])
+    service = HybridGraphRAGService(store)
+    result = service.run_template_query(
+        tenant_id=auth.tenant_id,
+        template_id=body.template_id,
+        params=body.params,
+        max_depth=body.max_depth,
+    )
+    return GraphQueryResponse.model_validate(result)
 
 
 @router.post("/knowledge/search", response_model=KnowledgeSearchResponse)
 def search_knowledge(
     body: KnowledgeSearchRequest,
-    _auth: AuthContext = Depends(require_roles("analyst")),
+    auth: AuthContext = Depends(require_roles("analyst", "admin")),
+    store: GraphStore = Depends(get_graph_store),
 ) -> KnowledgeSearchResponse:
-    _ = body
-    return KnowledgeSearchResponse(
-        citations=[],
-        subgraph=GraphQueryResponse(nodes=[], edges=[], evidence_refs=[]),
+    service = HybridGraphRAGService(store)
+    result = service.search_knowledge(
+        tenant_id=auth.tenant_id,
+        query=body.query,
+        filters=body.filters,
+        top_k=body.top_k,
     )
+    return KnowledgeSearchResponse.model_validate(result)

@@ -1,0 +1,65 @@
+{
+  "doc_id": "NIST-FIPS-204",
+  "title": "NIST FIPS 204 — Module-Lattice-Based Digital Signature Standard (ML-DSA)",
+  "publisher": "NIST",
+  "edition": "Final (August 2024)",
+  "canonical_url": "https://csrc.nist.gov/pubs/fips/204/final",
+  "license": "Public Domain",
+  "reviewed_status": "approved",
+  "sections": [
+    {
+      "section": "Section 1: Overview of ML-DSA",
+      "keywords": ["FIPS 204", "ML-DSA", "Dilithium", "digital signature", "post-quantum"],
+      "text": "FIPS 204 defines the Module-Lattice-Based Digital Signature Algorithm (ML-DSA), derived from CRYSTALS-Dilithium. ML-DSA provides quantum-resistant message authentication and integrity verification, protecting against future forgery attacks on RSA, ECDSA, and Ed25519 signatures via Shor's algorithm."
+    },
+    {
+      "section": "Section 4: ML-DSA-44, ML-DSA-65, and ML-DSA-87",
+      "keywords": ["ML-DSA-65", "ML-DSA-44", "ML-DSA-87", "FIPS 204", "integrity", "MIME"],
+      "text": "FIPS 204 specifies ML-DSA-44 (Category 2), ML-DSA-65 (Category 3), and ML-DSA-87 (Category 5). CipherIQ HYBRID_PQC_V1 mandates ML-DSA-65 over canonical envelope fields and encrypted MIME payloads inside application/x-cipheriq-envelope to bind sender identity, key epoch, recipient key identifiers, and replay sequence metadata."
+    },
+    {
+      "section": "Section 6: Trust Anchors and Non-Repudiation Limits",
+      "keywords": ["trust anchor", "revocation", "non-repudiation", "key directory", "ML-DSA-65"],
+      "text": "A valid ML-DSA-65 signature verifies possession of the signing key at verification time only when the sender's public bundle is resolved from an authenticated public-key directory with valid proof-of-possession and non-revoked status. Cryptographic signature verification alone does not establish legal non-repudiation or defend against a compromised sender endpoint."
+    }
+  ],
+  "entities": [
+    {
+      "label": "Standard",
+      "canonical_id": "NIST-FIPS-204",
+      "name": "NIST FIPS 204 (ML-DSA)",
+      "description": "Module-Lattice-Based Digital Signature Standard published August 2024."
+    },
+    {
+      "label": "CryptoAlgorithm",
+      "canonical_id": "ML-DSA-65",
+      "name": "ML-DSA-65",
+      "category": "post-quantum-signature",
+      "description": "NIST Security Category 3 lattice-based digital signature algorithm standardized in FIPS 204."
+    },
+    {
+      "label": "Remediation",
+      "canonical_id": "REM-HYBRID-PQC-V1",
+      "name": "Enable Endpoint HYBRID_PQC_V1 Wrapping",
+      "description": "Protect email content at trusted endpoints with X25519 + ML-KEM-768 + HKDF-SHA256 + AES-256-GCM + ML-DSA-65."
+    }
+  ],
+  "relations": [
+    {
+      "source_label": "CryptoAlgorithm",
+      "source_id": "ML-DSA-65",
+      "type": "STANDARDIZED_BY",
+      "target_label": "Standard",
+      "target_id": "NIST-FIPS-204",
+      "properties": {"section": "Section 4"}
+    },
+    {
+      "source_label": "Remediation",
+      "source_id": "REM-HYBRID-PQC-V1",
+      "type": "REQUIRES",
+      "target_label": "CryptoAlgorithm",
+      "target_id": "ML-DSA-65",
+      "properties": {"role": "pq_signature"}
+    }
+  ]
+}

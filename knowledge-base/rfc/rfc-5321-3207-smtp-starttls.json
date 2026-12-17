@@ -1,0 +1,86 @@
+{
+  "doc_id": "RFC-3207",
+  "title": "RFC 5321 & RFC 3207 — SMTP Service Extension for Secure SMTP over TLS (STARTTLS)",
+  "publisher": "IETF",
+  "edition": "RFC 5321 (October 2008) / RFC 3207 (February 2002)",
+  "canonical_url": "https://www.rfc-editor.org/rfc/rfc3207",
+  "license": "IETF Trust",
+  "reviewed_status": "approved",
+  "sections": [
+    {
+      "section": "RFC 3207 Section 4: STARTTLS Command and Downgrade Risk",
+      "keywords": ["RFC 3207", "STARTTLS", "SMTP", "UPGRADE_MISSING", "downgrade", "stripping"],
+      "text": "RFC 3207 defines the STARTTLS extension allowing an SMTP client and server on ports 25 or 587 to upgrade a cleartext TCP connection to TLS. Because opportunistic STARTTLS begins in plaintext, an active intermediary can strip the STARTTLS capability unless strict TLS enforcement (such as implicit TLS on port 465 or policy-enforced STARTTLS) is configured. Missing STARTTLS alone is classified as UPGRADE_MISSING without attributing an active attack unless baseline evidence exists."
+    },
+    {
+      "section": "RFC 5321 & Email Store Boundary: Transport TLS vs End-to-End Protection",
+      "keywords": ["RFC 5321", "SMTP", "IMAP", "POP3", "relay", "endpoint", "plaintext"],
+      "text": "SMTP (RFC 5321) relays messages across intermediate Mail Transfer Agents (MTAs) and Mail Delivery Agents (MDAs) accessed over IMAP or POP3. Hop-by-hop TLS protects traffic on the wire between relays, but relays and mail stores still observe plaintext message bodies and attachments unless the sender's trusted endpoint wraps inner MIME prior to submission."
+    }
+  ],
+  "entities": [
+    {
+      "label": "Standard",
+      "canonical_id": "RFC-3207",
+      "name": "IETF RFC 3207 (SMTP STARTTLS)",
+      "description": "SMTP Service Extension for Secure SMTP over Transport Layer Security."
+    },
+    {
+      "label": "Standard",
+      "canonical_id": "RFC-5321",
+      "name": "IETF RFC 5321 (SMTP)",
+      "description": "Simple Mail Transfer Protocol core transport specification."
+    },
+    {
+      "label": "Protocol",
+      "canonical_id": "SMTP",
+      "name": "SMTP",
+      "description": "Simple Mail Transfer Protocol (ports 25, 465, 587)."
+    },
+    {
+      "label": "Protocol",
+      "canonical_id": "IMAP",
+      "name": "IMAP",
+      "description": "Internet Message Access Protocol (ports 143, 993)."
+    },
+    {
+      "label": "Protocol",
+      "canonical_id": "POP3",
+      "name": "POP3",
+      "description": "Post Office Protocol Version 3 (ports 110, 995)."
+    },
+    {
+      "label": "Remediation",
+      "canonical_id": "REM-ENFORCE-STARTTLS",
+      "name": "Enforce Mandatory TLS / STARTTLS on Mail Submission & Relay",
+      "description": "Require STARTTLS or implicit TLS with valid certificates and reject cleartext fallback.",
+      "prerequisites": ["server-cert-valid", "client-tls-support"]
+    }
+  ],
+  "relations": [
+    {
+      "source_label": "Protocol",
+      "source_id": "SMTP",
+      "type": "STANDARDIZED_BY",
+      "target_label": "Standard",
+      "target_id": "RFC-5321",
+      "properties": {"section": "Core"}
+    },
+    {
+      "source_label": "Protocol",
+      "source_id": "SMTP",
+      "type": "STANDARDIZED_BY",
+      "target_label": "Standard",
+      "target_id": "RFC-3207",
+      "properties": {"extension": "STARTTLS"}
+    },
+    {
+      "source_label": "Remediation",
+      "source_id": "REM-ENFORCE-STARTTLS",
+      "type": "REQUIRES",
+      "target_label": "Protocol",
+      "target_id": "TLS_1_3",
+      "properties": {"preferred": true}
+    }
+  ]
+}
