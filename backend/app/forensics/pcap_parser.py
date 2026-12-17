@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
+import re
 import socket
 import struct
 from typing import Any
@@ -20,6 +21,7 @@ PCAP_MAGIC_BE = b"\xa1\xb2\xc3\xd4"
 PCAP_NANO_LE = b"\x4d\x3c\xb2\xa1"
 PCAP_NANO_BE = b"\xa1\xb2\x3c\x4d"
 PCAPNG_MAGIC = b"\x0a\x0d\x0d\x0a"
+_STARTTLS_COMMAND = re.compile(r"^(?:[A-Z][A-Z0-9.]* )?(?:STARTTLS|STLS)$")  # "250 STARTTLS" is a server line
 
 SUPPORTED_MAGIC_HEADERS = (
     PCAP_MAGIC_LE,
@@ -449,6 +451,95 @@ def _parse_tls_stream(raw_tls: bytes) -> dict[str, Any]:
     return result
 
 
+def _ms_between(start: datetime | None, end: datetime | None) -> float | None:
+    if start is None or end is None:
+        return None
+    return round(max((end - start).total_seconds() * 1000.0, 0.0), 3)
+
+
+def _compute_flow_stats(
+    pkts: list[ParsedPacket], client_ip: str, client_port: int
+) -> dict[str, Any]:
+    """Metadata-only timing/volume statistics for the M04 anomaly engine.
+
+    Never stores payload bytes: only counts, flags and millisecond deltas. A value is
+    None when the capture does not show the event (e.g. no SYN captured), so the ML
+    feature extractor can mark it missing instead of guessing.
+    """
+    ordered = sorted(pkts, key=lambda p: (p.ts, p.packet_num))
+    syn_ts = next(
+        (p.ts for p in ordered if (p.flags & 0x02) and not (p.flags & 0x10)), None
+    )
+    synack_ts = next(
+        (p.ts for p in ordered if (p.flags & 0x02) and (p.flags & 0x10)), None
+    )
+
+    def _is_c2s(p: ParsedPacket) -> bool:
+        return p.src_ip == client_ip and p.src_port == client_port
+
+    client_hello_ts: datetime | None = None
+    server_hello_ts: datetime | None = None
+    starttls_ts: datetime | None = None
+    tls_alert = False
+    seen_segments: set[tuple[bool, int, int]] = set()
+    retransmissions = 0
+    payload_packets = 0
+    c2s_packets = 0
+    for p in ordered:
+        c2s = _is_c2s(p)
+        c2s_packets += 1 if c2s else 0
+        pl = p.payload
+        if not pl:
+            continue
+        payload_packets += 1
+        key = (c2s, p.seq, len(pl))
+        if key in seen_segments:
+            retransmissions += 1
+            continue
+        seen_segments.add(key)
+        if len(pl) >= 6 and pl[1] == 3:
+            if pl[0] == 22 and pl[5] == 1 and c2s and client_hello_ts is None:
+                client_hello_ts = p.ts
+            elif pl[0] == 22 and pl[5] == 2 and not c2s and server_hello_ts is None:
+                server_hello_ts = p.ts
+            elif pl[0] == 21:
+                tls_alert = True
+        if (
+            c2s
+            and starttls_ts is None
+            and _STARTTLS_COMMAND.match(pl.strip().decode("ascii", errors="ignore").upper())
+        ):
+            starttls_ts = p.ts
+
+    gaps = [
+        (b.ts - a.ts).total_seconds() * 1000.0 for a, b in zip(ordered, ordered[1:])
+    ]
+    iat_mean = sum(gaps) / len(gaps) if gaps else None
+    iat_std = None
+    if gaps and len(gaps) > 1 and iat_mean is not None:
+        iat_std = (sum((g - iat_mean) ** 2 for g in gaps) / (len(gaps) - 1)) ** 0.5
+
+    return {
+        "schema": "flow-stats/1",
+        "tcp_rtt_ms": _ms_between(syn_ts, synack_ts),
+        "tls_handshake_ms": _ms_between(client_hello_ts, server_hello_ts),
+        "starttls_upgrade_ms": _ms_between(starttls_ts, client_hello_ts),
+        "duration_ms": _ms_between(ordered[0].ts, ordered[-1].ts) if ordered else None,
+        "iat_mean_ms": round(iat_mean, 3) if iat_mean is not None else None,
+        "iat_std_ms": round(iat_std, 3) if iat_std is not None else None,
+        "c2s_packets": c2s_packets,
+        "s2c_packets": len(ordered) - c2s_packets,
+        "payload_packets": payload_packets,
+        "retransmissions": retransmissions,
+        "rst_seen": any(p.flags & 0x04 for p in ordered),
+        "fin_seen": any(p.flags & 0x01 for p in ordered),
+        "syn_observed": syn_ts is not None,
+        "client_hello_observed": client_hello_ts is not None,
+        "server_hello_observed": server_hello_ts is not None,
+        "tls_alert_seen": tls_alert,
+    }
+
+
 def parse_pcap_bytes(data: bytes) -> list[ParsedSession]:
     """Deterministically parse PCAP/PCAPNG bytes into deduplicated ParsedSession objects."""
     kind = validate_capture_magic(data)
@@ -520,8 +611,25 @@ def parse_pcap_bytes(data: bytes) -> list[ParsedSession]:
         clear_text = b"".join(clear_chunks).decode("ascii", errors="ignore")
         upper_clear = clear_text.upper()
 
+        # Classify by the server greeting first (220 / * OK / +OK); keyword scan is the fallback.
+        # A bare "STARTTLS" token used to win over IMAP, so IMAP STARTTLS was labelled SMTP.
+        first_server_payload = next(
+            (
+                p.payload
+                for p in ordered_payload_pkts
+                if p.src_ip == server_ip and p.src_port == server_port
+            ),
+            b"",
+        )
+        banner = first_server_payload[:16].decode("ascii", errors="ignore").upper()
         protocol = "TCP"
-        if any(tok in upper_clear for tok in ("220 ", "EHLO ", "HELO ", "MAIL FROM:", "STARTTLS")):
+        if banner.startswith("220"):
+            protocol = "SMTP"
+        elif banner.startswith("* OK") or banner.startswith("* PREAUTH"):
+            protocol = "IMAP"
+        elif banner.startswith("+OK"):
+            protocol = "POP3"
+        elif any(tok in upper_clear for tok in ("220 ", "EHLO ", "HELO ", "MAIL FROM:", "STARTTLS")):
             protocol = "SMTP"
         elif any(tok in upper_clear for tok in ("* OK", "A001 ", "CAPABILITY")):
             protocol = "IMAP"
@@ -531,8 +639,9 @@ def parse_pcap_bytes(data: bytes) -> list[ParsedSession]:
             protocol = "TLS"
 
         starttls_advertised = "STARTTLS" in upper_clear or "STLS" in upper_clear
+        # IMAP tags its commands ("a001 STARTTLS"); SMTP/POP3 send the bare verb.
         starttls_requested = any(
-            line.strip().upper() in {"STARTTLS", "STLS"} for line in upper_clear.splitlines()
+            _STARTTLS_COMMAND.match(line.strip()) for line in upper_clear.splitlines()
         )
         mail_commands_seen = [
             cmd
@@ -554,6 +663,7 @@ def parse_pcap_bytes(data: bytes) -> list[ParsedSession]:
             "s2c_bytes": sum(len(p.payload) for p in s2c_pkts),
             "truncated": truncated,
             "unknown_fields": [],
+            "flow_stats": _compute_flow_stats(pkts, client_ip, client_port),
         }
 
         if tls_chunks:

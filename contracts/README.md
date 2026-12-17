@@ -9,6 +9,26 @@ Do not hand-edit `openapi.json`; regenerate it whenever backend schemas or route
 
 ## Contract change log
 
+### 2026-12-18 — Sprint 3 data plane, ML and roadmap (Dev 1, branch `ml/sprint3-anomaly-engine`)
+
+Additive only. This was checked mechanically against the previous `openapi.json`: 7 operations were added, and no operation or schema was removed.
+
+| Change | Path | Roles |
+|---|---|---|
+| Active model card (version, SHA-256, threshold, holdout metrics, limitations) | `GET /ml/model` | all readers |
+| Registered versions | `GET /ml/models` | all readers |
+| Activate or roll back a registered version; reason is 8–300 chars; audited as `ml.model_activated` | `POST /ml/models/{version}/activate` | admin |
+| One session's verdict and explanation | `GET /sessions/{session_id}/anomaly` | analyst, auditor, admin |
+| Ranked anomalies for a capture or tenant, with `verdict` filter | `GET /ml/anomalies` | analyst, auditor, admin |
+| PSI drift against the training baseline | `GET /ml/drift` | analyst, auditor, admin |
+| Phased, dependency-aware migration roadmap (RISK-03) | `GET /risk/roadmap` | viewer to admin, plus approver |
+
+There are two behaviour changes with no schema change:
+- **`POST /scans` now runs the probe.** Before, it only queued a job. It probes each asset (NET-02), refuses targets outside scope or on the never-probe list, and audits every request as `probe.requested`, `probe.completed` or `probe.refused`. Unknown profiles return 422 `PROBE_PROFILE_UNKNOWN`.
+- **`tls_fields.flow_stats` is new metadata on every parsed session.** It contains timings, packet counts and TCP and TLS flags, never payload. IMAP and POP3 STARTTLS sessions are now labelled with the correct protocol.
+
+`SessionAnomaly.verdict` is a closed enum: `anomalous`, `borderline`, `normal` or `insufficient_evidence`. A verdict never changes a risk score.
+
 ### 2026-12-17 — Sprint 2 console (Dev 3, branch `dev3/sprint2-agents-remediation-mail`)
 
 - **New, proposed:** [endpoint-bridge.md](endpoint-bridge.md) is the contract for the local Alice/Bob mail bridge (`127.0.0.1:8101` and `:8102`). Dev 1 implements it, and the TS mirror is `frontend/src/types/bridge.ts`. It is not part of `openapi.json`, because the central API never handles mail content.

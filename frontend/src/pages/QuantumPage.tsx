@@ -2,6 +2,7 @@ import { AlertOctagon, Info } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { Schemas } from "@/api/client";
 import { useQuantumReadiness, useRiskPosture } from "@/api/hooks";
+import { MigrationRoadmap } from "@/components/MigrationRoadmap";
 import { PageHeader } from "@/components/PageHeader";
 import { QueryState } from "@/components/QueryState";
 import { StatusBadge, toVerificationStatus } from "@/components/StatusBadge";
@@ -71,6 +72,8 @@ export function QuantumPage() {
       <QueryState query={readiness} resource="quantum readiness" skeletonRows={4}>
         {(r) => <ReadinessPanel readiness={r} />}
       </QueryState>
+
+      <MigrationRoadmap />
 
       <Card>
         <CardHeader>

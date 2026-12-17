@@ -36,3 +36,56 @@ class QuantumReadinessResponse(BaseModel):
     confidentiality_horizon_years: int | None = None
     dependencies: list[str] = Field(default_factory=list)
     roadmap: list[MigrationPhase] = Field(default_factory=list)
+
+
+# ---- RISK-03 dependency-aware migration roadmap (Sprint 3, Dev 1) ----------------------------
+class RoadmapPrerequisite(BaseModel):
+    action_id: str
+    status: str
+    satisfied: bool
+
+
+class MoscaScenario(BaseModel):
+    threat_years_scenario: int
+    exposed: bool
+    margin_years: float
+
+
+class RoadmapItem(BaseModel):
+    action_id: str
+    title: str
+    phase: int
+    rank: int = 0
+    status: str = Field(description="ready | blocked | completed")
+    priority_score: float
+    asset_ids: list[str] = Field(default_factory=list)
+    hostnames: list[str] = Field(default_factory=list)
+    closes_rules: list[str] = Field(default_factory=list)
+    open_finding_ids: list[str] = Field(default_factory=list)
+    evidence_ids: list[str] = Field(default_factory=list)
+    rationale: list[str] = Field(default_factory=list)
+    prerequisites: list[RoadmapPrerequisite] = Field(default_factory=list)
+    effort_estimate: str
+    migration_years_assumption: float
+    mosca_scenarios: list[MoscaScenario] = Field(default_factory=list)
+    owner_role: str
+    controls: list[str] = Field(default_factory=list)
+    rollback: str
+    assumptions: list[str] = Field(default_factory=list)
+
+
+class RoadmapPhase(BaseModel):
+    phase: int
+    name: str
+    goal: str
+    items: list[RoadmapItem] = Field(default_factory=list)
+
+
+class MigrationRoadmapResponse(BaseModel):
+    roadmap_version: str
+    generated_at: datetime
+    hndl_exposure_status: str
+    threat_scenarios_years: list[int]
+    coverage: dict[str, int | bool]
+    phases: list[RoadmapPhase]
+    invariants: list[str]

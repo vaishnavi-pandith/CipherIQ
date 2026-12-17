@@ -1,6 +1,21 @@
 {
   "components": {
     "schemas": {
+      "ActivateModelRequest": {
+        "properties": {
+          "reason": {
+            "maxLength": 300,
+            "minLength": 8,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "ActivateModelRequest",
+        "type": "object"
+      },
       "AgentEventResponse": {
         "properties": {
           "agent_name": {
@@ -186,6 +201,39 @@
           "created_at"
         ],
         "title": "AgentRunDetailResponse",
+        "type": "object"
+      },
+      "AnomalyListResponse": {
+        "properties": {
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Counts",
+            "type": "object"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SessionAnomaly"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "model_version": {
+            "title": "Model Version",
+            "type": "string"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "model_version",
+          "items",
+          "total"
+        ],
+        "title": "AnomalyListResponse",
         "type": "object"
       },
       "ApprovalDecisionRequest": {
@@ -575,6 +623,108 @@
         "title": "DimensionScore",
         "type": "object"
       },
+      "DriftFeature": {
+        "properties": {
+          "feature": {
+            "title": "Feature",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "observed": {
+            "title": "Observed",
+            "type": "integer"
+          },
+          "psi": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Psi"
+          },
+          "status": {
+            "enum": [
+              "stable",
+              "watch",
+              "drift",
+              "no_data"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "feature",
+          "label",
+          "status",
+          "observed"
+        ],
+        "title": "DriftFeature",
+        "type": "object"
+      },
+      "DriftResponse": {
+        "properties": {
+          "expected_benign_flag_rate": {
+            "title": "Expected Benign Flag Rate",
+            "type": "number"
+          },
+          "features": {
+            "items": {
+              "$ref": "#/components/schemas/DriftFeature"
+            },
+            "title": "Features",
+            "type": "array"
+          },
+          "flag_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flag Rate"
+          },
+          "min_sessions": {
+            "title": "Min Sessions",
+            "type": "integer"
+          },
+          "model_version": {
+            "title": "Model Version",
+            "type": "string"
+          },
+          "sessions_considered": {
+            "title": "Sessions Considered",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "stable",
+              "watch",
+              "drift",
+              "insufficient_data"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "model_version",
+          "status",
+          "sessions_considered",
+          "min_sessions",
+          "expected_benign_flag_rate"
+        ],
+        "title": "DriftResponse",
+        "type": "object"
+      },
       "EndpointPolicySnapshotResponse": {
         "properties": {
           "issued_at": {
@@ -679,6 +829,109 @@
           "dedup_id"
         ],
         "title": "EndpointTelemetryResponse",
+        "type": "object"
+      },
+      "FeatureDeviation": {
+        "properties": {
+          "baseline": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Baseline"
+          },
+          "baseline_kind": {
+            "enum": [
+              "median",
+              "rate"
+            ],
+            "title": "Baseline Kind",
+            "type": "string"
+          },
+          "baseline_p05": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Baseline P05"
+          },
+          "baseline_p95": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Baseline P95"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "deviation": {
+            "description": "Robust z (numeric) or rarity score (binary), capped at 10",
+            "title": "Deviation",
+            "type": "number"
+          },
+          "direction": {
+            "enum": [
+              "higher",
+              "lower",
+              "present",
+              "absent"
+            ],
+            "title": "Direction",
+            "type": "string"
+          },
+          "feature": {
+            "title": "Feature",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "ratio_to_baseline": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ratio To Baseline"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "feature",
+          "label",
+          "unit",
+          "value",
+          "baseline_kind",
+          "direction",
+          "deviation",
+          "description"
+        ],
+        "title": "FeatureDeviation",
         "type": "object"
       },
       "FindingResponse": {
@@ -1313,6 +1566,298 @@
         "title": "MigrationPhase",
         "type": "object"
       },
+      "MigrationRoadmapResponse": {
+        "properties": {
+          "coverage": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "boolean"
+                }
+              ]
+            },
+            "title": "Coverage",
+            "type": "object"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "hndl_exposure_status": {
+            "title": "Hndl Exposure Status",
+            "type": "string"
+          },
+          "invariants": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Invariants",
+            "type": "array"
+          },
+          "phases": {
+            "items": {
+              "$ref": "#/components/schemas/RoadmapPhase"
+            },
+            "title": "Phases",
+            "type": "array"
+          },
+          "roadmap_version": {
+            "title": "Roadmap Version",
+            "type": "string"
+          },
+          "threat_scenarios_years": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Threat Scenarios Years",
+            "type": "array"
+          }
+        },
+        "required": [
+          "roadmap_version",
+          "generated_at",
+          "hndl_exposure_status",
+          "threat_scenarios_years",
+          "coverage",
+          "phases",
+          "invariants"
+        ],
+        "title": "MigrationRoadmapResponse",
+        "type": "object"
+      },
+      "ModelActivation": {
+        "properties": {
+          "activated_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activated At"
+          },
+          "activated_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activated By"
+          },
+          "previous_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Version"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "reason"
+        ],
+        "title": "ModelActivation",
+        "type": "object"
+      },
+      "ModelCard": {
+        "properties": {
+          "activation": {
+            "$ref": "#/components/schemas/ModelActivation"
+          },
+          "borderline_band": {
+            "title": "Borderline Band",
+            "type": "number"
+          },
+          "feature_schema_version": {
+            "title": "Feature Schema Version",
+            "type": "string"
+          },
+          "feature_set": {
+            "title": "Feature Set",
+            "type": "string"
+          },
+          "features": {
+            "items": {
+              "type": "object"
+            },
+            "title": "Features",
+            "type": "array"
+          },
+          "intended_use": {
+            "title": "Intended Use",
+            "type": "string"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Limitations",
+            "type": "array"
+          },
+          "metrics": {
+            "title": "Metrics",
+            "type": "object"
+          },
+          "min_coverage": {
+            "title": "Min Coverage",
+            "type": "number"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "threshold": {
+            "title": "Threshold",
+            "type": "number"
+          },
+          "training": {
+            "title": "Training",
+            "type": "object"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          },
+          "views": {
+            "items": {
+              "type": "object"
+            },
+            "title": "Views",
+            "type": "array"
+          }
+        },
+        "required": [
+          "version",
+          "sha256",
+          "feature_schema_version",
+          "feature_set",
+          "features",
+          "views",
+          "threshold",
+          "borderline_band",
+          "min_coverage",
+          "training",
+          "metrics",
+          "activation",
+          "intended_use",
+          "limitations"
+        ],
+        "title": "ModelCard",
+        "type": "object"
+      },
+      "ModelListResponse": {
+        "properties": {
+          "active_version": {
+            "title": "Active Version",
+            "type": "string"
+          },
+          "models": {
+            "items": {
+              "$ref": "#/components/schemas/ModelVersionSummary"
+            },
+            "title": "Models",
+            "type": "array"
+          }
+        },
+        "required": [
+          "active_version",
+          "models"
+        ],
+        "title": "ModelListResponse",
+        "type": "object"
+      },
+      "ModelVersionSummary": {
+        "properties": {
+          "active": {
+            "default": false,
+            "title": "Active",
+            "type": "boolean"
+          },
+          "feature_count": {
+            "title": "Feature Count",
+            "type": "integer"
+          },
+          "feature_set": {
+            "title": "Feature Set",
+            "type": "string"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "threshold": {
+            "title": "Threshold",
+            "type": "number"
+          },
+          "trained_on": {
+            "title": "Trained On",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "sha256",
+          "feature_set",
+          "feature_count",
+          "summary",
+          "trained_on",
+          "threshold"
+        ],
+        "title": "ModelVersionSummary",
+        "type": "object"
+      },
+      "MoscaScenario": {
+        "properties": {
+          "exposed": {
+            "title": "Exposed",
+            "type": "boolean"
+          },
+          "margin_years": {
+            "title": "Margin Years",
+            "type": "number"
+          },
+          "threat_years_scenario": {
+            "title": "Threat Years Scenario",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "threat_years_scenario",
+          "exposed",
+          "margin_years"
+        ],
+        "title": "MoscaScenario",
+        "type": "object"
+      },
       "PaginatedResponse_AgentEventResponse_": {
         "properties": {
           "items": {
@@ -1825,7 +2370,6 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "title": "Approval Id"
           },
           "expected_effects": {
@@ -2026,6 +2570,188 @@
         "title": "RiskPostureResponse",
         "type": "object"
       },
+      "RoadmapItem": {
+        "properties": {
+          "action_id": {
+            "title": "Action Id",
+            "type": "string"
+          },
+          "asset_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Asset Ids",
+            "type": "array"
+          },
+          "assumptions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Assumptions",
+            "type": "array"
+          },
+          "closes_rules": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Closes Rules",
+            "type": "array"
+          },
+          "controls": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Controls",
+            "type": "array"
+          },
+          "effort_estimate": {
+            "title": "Effort Estimate",
+            "type": "string"
+          },
+          "evidence_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Evidence Ids",
+            "type": "array"
+          },
+          "hostnames": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Hostnames",
+            "type": "array"
+          },
+          "migration_years_assumption": {
+            "title": "Migration Years Assumption",
+            "type": "number"
+          },
+          "mosca_scenarios": {
+            "items": {
+              "$ref": "#/components/schemas/MoscaScenario"
+            },
+            "title": "Mosca Scenarios",
+            "type": "array"
+          },
+          "open_finding_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Open Finding Ids",
+            "type": "array"
+          },
+          "owner_role": {
+            "title": "Owner Role",
+            "type": "string"
+          },
+          "phase": {
+            "title": "Phase",
+            "type": "integer"
+          },
+          "prerequisites": {
+            "items": {
+              "$ref": "#/components/schemas/RoadmapPrerequisite"
+            },
+            "title": "Prerequisites",
+            "type": "array"
+          },
+          "priority_score": {
+            "title": "Priority Score",
+            "type": "number"
+          },
+          "rank": {
+            "default": 0,
+            "title": "Rank",
+            "type": "integer"
+          },
+          "rationale": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Rationale",
+            "type": "array"
+          },
+          "rollback": {
+            "title": "Rollback",
+            "type": "string"
+          },
+          "status": {
+            "description": "ready | blocked | completed",
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "action_id",
+          "title",
+          "phase",
+          "status",
+          "priority_score",
+          "effort_estimate",
+          "migration_years_assumption",
+          "owner_role",
+          "rollback"
+        ],
+        "title": "RoadmapItem",
+        "type": "object"
+      },
+      "RoadmapPhase": {
+        "properties": {
+          "goal": {
+            "title": "Goal",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RoadmapItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "phase": {
+            "title": "Phase",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "phase",
+          "name",
+          "goal"
+        ],
+        "title": "RoadmapPhase",
+        "type": "object"
+      },
+      "RoadmapPrerequisite": {
+        "properties": {
+          "action_id": {
+            "title": "Action Id",
+            "type": "string"
+          },
+          "satisfied": {
+            "title": "Satisfied",
+            "type": "boolean"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "action_id",
+          "status",
+          "satisfied"
+        ],
+        "title": "RoadmapPrerequisite",
+        "type": "object"
+      },
       "ScanCreateRequest": {
         "properties": {
           "asset_ids": {
@@ -2054,6 +2780,189 @@
           "scope_id"
         ],
         "title": "ScanCreateRequest",
+        "type": "object"
+      },
+      "SessionAnomaly": {
+        "properties": {
+          "asset_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asset Id"
+          },
+          "borderline_band": {
+            "title": "Borderline Band",
+            "type": "number"
+          },
+          "capture_id": {
+            "title": "Capture Id",
+            "type": "string"
+          },
+          "coverage": {
+            "title": "Coverage",
+            "type": "number"
+          },
+          "disclaimer": {
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "driving_view": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Driving View"
+          },
+          "driving_view_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Driving View Label"
+          },
+          "feature_schema_version": {
+            "title": "Feature Schema Version",
+            "type": "string"
+          },
+          "flagged": {
+            "title": "Flagged",
+            "type": "boolean"
+          },
+          "margin": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin"
+          },
+          "missing_features": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing Features",
+            "type": "array"
+          },
+          "model_sha256": {
+            "title": "Model Sha256",
+            "type": "string"
+          },
+          "model_version": {
+            "title": "Model Version",
+            "type": "string"
+          },
+          "observed_at": {
+            "title": "Observed At",
+            "type": "string"
+          },
+          "protocol": {
+            "title": "Protocol",
+            "type": "string"
+          },
+          "recommended_action": {
+            "enum": [
+              "request_more_evidence",
+              "collect_more_evidence",
+              "none"
+            ],
+            "title": "Recommended Action",
+            "type": "string"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Calibrated: share of the training baseline that is less unusual",
+            "title": "Score"
+          },
+          "session_id": {
+            "title": "Session Id",
+            "type": "string"
+          },
+          "stream_id": {
+            "title": "Stream Id",
+            "type": "string"
+          },
+          "threshold": {
+            "title": "Threshold",
+            "type": "number"
+          },
+          "top_deviations": {
+            "items": {
+              "$ref": "#/components/schemas/FeatureDeviation"
+            },
+            "title": "Top Deviations",
+            "type": "array"
+          },
+          "unobserved_features": {
+            "items": {
+              "$ref": "#/components/schemas/UnobservedFeature"
+            },
+            "title": "Unobserved Features",
+            "type": "array"
+          },
+          "verdict": {
+            "enum": [
+              "anomalous",
+              "borderline",
+              "normal",
+              "insufficient_evidence"
+            ],
+            "title": "Verdict",
+            "type": "string"
+          },
+          "verdict_reason": {
+            "title": "Verdict Reason",
+            "type": "string"
+          },
+          "view_scores": {
+            "items": {
+              "$ref": "#/components/schemas/ViewScore"
+            },
+            "title": "View Scores",
+            "type": "array"
+          }
+        },
+        "required": [
+          "session_id",
+          "capture_id",
+          "stream_id",
+          "protocol",
+          "observed_at",
+          "model_version",
+          "model_sha256",
+          "feature_schema_version",
+          "threshold",
+          "borderline_band",
+          "flagged",
+          "verdict",
+          "verdict_reason",
+          "coverage",
+          "recommended_action",
+          "disclaimer"
+        ],
+        "title": "SessionAnomaly",
         "type": "object"
       },
       "SessionDetail": {
@@ -2203,6 +3112,29 @@
         "title": "SessionSummary",
         "type": "object"
       },
+      "UnobservedFeature": {
+        "properties": {
+          "baseline_presence_rate": {
+            "title": "Baseline Presence Rate",
+            "type": "number"
+          },
+          "feature": {
+            "title": "Feature",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "feature",
+          "label",
+          "baseline_presence_rate"
+        ],
+        "title": "UnobservedFeature",
+        "type": "object"
+      },
       "ValidationError": {
         "properties": {
           "loc": {
@@ -2316,6 +3248,34 @@
         ],
         "title": "VerificationResultResponse",
         "type": "object"
+      },
+      "ViewScore": {
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "novel_value": {
+            "default": false,
+            "title": "Novel Value",
+            "type": "boolean"
+          },
+          "score": {
+            "title": "Score",
+            "type": "number"
+          },
+          "view": {
+            "title": "View",
+            "type": "string"
+          }
+        },
+        "required": [
+          "view",
+          "label",
+          "score"
+        ],
+        "title": "ViewScore",
+        "type": "object"
       }
     },
     "securitySchemes": {
@@ -2333,6 +3293,7 @@
   "paths": {
     "/api/v1/agents/runs": {
       "post": {
+        "description": "Create and enqueue a 6-agent LangGraph run within an authorized scope.",
         "operationId": "start_agent_run_api_v1_agents_runs_post",
         "parameters": [
           {
@@ -2397,6 +3358,7 @@
     },
     "/api/v1/agents/runs/{run_id}": {
       "get": {
+        "description": "Return tenant-scoped agent run details, stage, evidence IDs, and plan IDs.",
         "operationId": "get_agent_run_api_v1_agents_runs__run_id__get",
         "parameters": [
           {
@@ -2445,6 +3407,7 @@
     },
     "/api/v1/agents/runs/{run_id}/cancel": {
       "post": {
+        "description": "Cancel an active or awaiting-approval agent run.",
         "operationId": "cancel_agent_run_api_v1_agents_runs__run_id__cancel_post",
         "parameters": [
           {
@@ -2503,6 +3466,7 @@
     },
     "/api/v1/agents/runs/{run_id}/events": {
       "get": {
+        "description": "Replay monotonically ordered redacted agent events from since_seq.",
         "operationId": "list_agent_events_api_v1_agents_runs__run_id__events_get",
         "parameters": [
           {
@@ -2521,7 +3485,20 @@
             "required": false,
             "schema": {
               "default": 0,
+              "minimum": 0,
               "title": "Since Seq",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
               "type": "integer"
             }
           }
@@ -2561,6 +3538,7 @@
     },
     "/api/v1/approvals/{approval_id}": {
       "post": {
+        "description": "Approve or deny a pending remediation plan (blocks self-approval, stale, or hash mismatch).",
         "operationId": "decide_approval_api_v1_approvals__approval_id__post",
         "parameters": [
           {
@@ -3842,6 +4820,228 @@
         ]
       }
     },
+    "/api/v1/ml/anomalies": {
+      "get": {
+        "description": "Sessions ranked most-unusual first, scored by the tenant's active model.",
+        "operationId": "list_anomalies_api_v1_ml_anomalies_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "capture_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Capture Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "verdict",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^(anomalous|borderline|normal|insufficient_evidence)$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Verdict"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnomalyListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Anomalies",
+        "tags": [
+          "ml"
+        ]
+      }
+    },
+    "/api/v1/ml/drift": {
+      "get": {
+        "operationId": "get_drift_api_v1_ml_drift_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriftResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Drift",
+        "tags": [
+          "ml"
+        ]
+      }
+    },
+    "/api/v1/ml/model": {
+      "get": {
+        "operationId": "get_active_model_card_api_v1_ml_model_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCard"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Active Model Card",
+        "tags": [
+          "ml"
+        ]
+      }
+    },
+    "/api/v1/ml/models": {
+      "get": {
+        "operationId": "list_models_api_v1_ml_models_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Models",
+        "tags": [
+          "ml"
+        ]
+      }
+    },
+    "/api/v1/ml/models/{version}/activate": {
+      "post": {
+        "description": "Roll the tenant forward/back to a registered, hash-verified model version (audited).",
+        "operationId": "activate_model_api_v1_ml_models__version__activate_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z0-9._-]{1,64}$",
+              "title": "Version",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActivateModelRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelActivation"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Activate Model",
+        "tags": [
+          "ml"
+        ]
+      }
+    },
     "/api/v1/policies": {
       "get": {
         "operationId": "list_policies_api_v1_policies_get",
@@ -4083,6 +5283,7 @@
     },
     "/api/v1/remediation/plans": {
       "post": {
+        "description": "Propose a scoped remediation plan with canonical plan_hash and pending approval.",
         "operationId": "create_remediation_plan_api_v1_remediation_plans_post",
         "parameters": [
           {
@@ -4147,6 +5348,7 @@
     },
     "/api/v1/remediation/plans/{plan_id}": {
       "get": {
+        "description": "Return tenant-scoped remediation plan details and canonical plan_hash.",
         "operationId": "get_remediation_plan_api_v1_remediation_plans__plan_id__get",
         "parameters": [
           {
@@ -4195,6 +5397,7 @@
     },
     "/api/v1/remediation/plans/{plan_id}/execute": {
       "post": {
+        "description": "Execute an approved remediation plan idempotently after revalidating hash and expiry.",
         "operationId": "execute_remediation_plan_api_v1_remediation_plans__plan_id__execute_post",
         "parameters": [
           {
@@ -4405,8 +5608,60 @@
         ]
       }
     },
+    "/api/v1/risk/roadmap": {
+      "get": {
+        "description": "RISK-03: dependency-aware phased roadmap derived from tenant evidence (proposes only).",
+        "operationId": "get_migration_roadmap_api_v1_risk_roadmap_get",
+        "parameters": [
+          {
+            "description": "Use ML anomaly flags as an evidence-collection cue",
+            "in": "query",
+            "name": "include_ml",
+            "required": false,
+            "schema": {
+              "default": true,
+              "description": "Use ML anomaly flags as an evidence-collection cue",
+              "title": "Include Ml",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MigrationRoadmapResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Migration Roadmap",
+        "tags": [
+          "risk"
+        ]
+      }
+    },
     "/api/v1/scans": {
       "post": {
+        "description": "Authorized active TLS/STARTTLS probe (NET-02): scope + SSRF guarded, audited, async.",
         "operationId": "create_scan_api_v1_scans_post",
         "parameters": [
           {
@@ -4650,6 +5905,71 @@
         "summary": "Get Session",
         "tags": [
           "sessions"
+        ]
+      }
+    },
+    "/api/v1/sessions/{session_id}/anomaly": {
+      "get": {
+        "operationId": "get_session_anomaly_api_v1_sessions__session_id__anomaly_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "model_version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[A-Za-z0-9._-]{1,64}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Model Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionAnomaly"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Session Anomaly",
+        "tags": [
+          "ml"
         ]
       }
     },

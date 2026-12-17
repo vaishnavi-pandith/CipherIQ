@@ -43,6 +43,9 @@ class Settings(BaseSettings):
     lab_mode: bool = Field(default=True)
     allowed_scan_scope: str = Field(default="127.0.0.1/32,172.28.0.0/16,cyber-range")
     capture_max_bytes: int = Field(default=52_428_800)
+    # PEM bundle the active probe trusts when grading server certificates (lab CA). Empty means
+    # certificates are graded "unverified" rather than silently trusted.
+    probe_trust_bundle: str = Field(default="")
     cors_origins: str = Field(default="http://localhost:5173,http://127.0.0.1:5173")
 
     def cors_origin_list(self) -> list[str]:

@@ -1,0 +1,26 @@
+{
+  "default_active": "iforest-v2",
+  "format": "cipheriq-model-registry/1",
+  "models": [
+    {
+      "feature_count": 19,
+      "feature_set": "session",
+      "file": "iforest-v1.json",
+      "sha256": "358b038979ce36190ad899613504c9080bfd68345710e920071257da4f166c11",
+      "summary": "Single Isolation Forest over per-session behaviour (timing, volume, handshake outcome, crypto class). Kept as the rollback target.",
+      "threshold": 0.9466,
+      "trained_on": "2026-12-18",
+      "version": "iforest-v1"
+    },
+    {
+      "feature_count": 23,
+      "feature_set": "session+context",
+      "file": "iforest-v2.json",
+      "sha256": "e21348f3ddb4a4e63f429096e4e094643840987f766bfd48aa123e607990f9b7",
+      "summary": "One calibrated forest per view (timing, volume, protocol, context), max-combined with a novelty guard; adds client-server pair rate and failure ratio, server TLS share and PQC regression.",
+      "threshold": 0.9896,
+      "trained_on": "2026-12-18",
+      "version": "iforest-v2"
+    }
+  ]
+}

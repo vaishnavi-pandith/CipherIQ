@@ -12,8 +12,10 @@ from app.core.config import get_settings
 from app.core.errors import AppError
 from app.core.interfaces import ForensicsService, ObjectStore
 from app.core.object_store import LocalObjectStore
+from app.forensics.active_probe import PROFILES as PROBE_PROFILES
+from app.forensics.active_probe import Resolver, authorize_target, default_resolver
 from app.forensics.pcap_parser import validate_capture_magic
-from app.models import AuthorizedScope, Capture, Job
+from app.models import Asset, AuthorizedScope, Capture, Job
 from app.outbox import emit_outbox_event
 
 _FILENAME_SAFE = re.compile(r"[^A-Za-z0-9._-]+")
@@ -200,8 +202,35 @@ class DefaultForensicsService(ForensicsService):
         scope_id: UUID,
         asset_ids: list[UUID],
         profile: str,
+        resolver: Resolver | None = None,
     ) -> UUID:
+        """Fail fast (403/404/422) before queueing; the job re-authorises and pins the IP."""
+        if profile not in PROBE_PROFILES:
+            raise AppError(
+                status_code=422,
+                code="PROBE_PROFILE_UNKNOWN",
+                message=f"Unknown probe profile '{profile}'; allowed: {sorted(PROBE_PROFILES)}",
+            )
         _ensure_authorized_scope(self.db, tenant_id=tenant_id, scope_id=scope_id, actor_id="system")
+        scope = self.db.query(AuthorizedScope).filter_by(id=scope_id, tenant_id=tenant_id).first()
+        assets = (
+            self.db.query(Asset)
+            .filter(Asset.tenant_id == tenant_id, Asset.id.in_(asset_ids))
+            .all()
+        )
+        if scope is None or len(assets) != len(set(asset_ids)):
+            raise AppError(status_code=404, code="ASSET_NOT_FOUND", message="One or more assets not found")
+        settings = get_settings()
+        for asset in assets:
+            port = int((asset.extra_metadata or {}).get("port") or 587)
+            authorize_target(
+                hostname=asset.hostname,
+                port=port,
+                scope_targets=scope.allowed_targets,
+                scope_expires_at=scope.expires_at,
+                global_scope=settings.allowed_scan_scope,
+                resolver=resolver or default_resolver,
+            )
         job = Job(
             id=uuid4(),
             tenant_id=tenant_id,

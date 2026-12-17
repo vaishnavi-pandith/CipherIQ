@@ -15,6 +15,7 @@ from app.api.routes import (
     findings,
     graph,
     identities,
+    ml,
     policies,
     remediation,
     reports,
@@ -93,6 +94,8 @@ def create_app() -> FastAPI:
     app.include_router(endpoint_api.router, prefix=prefix)
     app.include_router(reports.router, prefix=prefix)
     app.include_router(audit.router, prefix=prefix)
+    # Sprint 3 (Dev 1): M04 anomaly engine
+    app.include_router(ml.router, prefix=prefix)
     app.include_router(ws.router)
 
     return app

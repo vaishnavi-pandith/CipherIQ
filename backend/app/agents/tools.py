@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.core.errors import AppError
 from app.knowledge.retrieval import HybridGraphRAGService
+from app.ml_engine.service import DefaultMLAnomalyService
 from app.knowledge.store import get_graph_store
 from app.models.tables import Asset, Finding, Identity, NetworkSession, SecurityPolicy
 from app.policies.remediation import RemediationGateway
@@ -32,6 +33,7 @@ ALLOWLISTED_TOOLS: frozenset[str] = frozenset(
         "query_assets_sessions",
         "query_findings",
         "assess_risk_posture",
+        "score_session_anomalies",
         "query_graph_template",
         "search_compliance_kb",
         "check_keys_and_policies",
@@ -177,6 +179,44 @@ class AgentToolGateway:
             "coverage_ratio": posture.get("coverage_ratio"),
             "critical_overrides": posture.get("critical_overrides", []),
             "hndl_exposure_status": readiness.hndl_exposure_status,
+        }
+
+    def score_session_anomalies(
+        self, db: Session, ctx: ToolContext, *, asset_ids: list[UUID]
+    ) -> dict[str, Any]:
+        """M04 behavioural cue (read-only). A flag asks for more evidence; it never acts."""
+        self._consume_budget(ctx, "score_session_anomalies")
+        try:
+            version, scored = DefaultMLAnomalyService(db).score_sessions(
+                tenant_id=ctx.tenant_id, asset_ids=list(asset_ids) or None, limit=200
+            )
+        except AppError as exc:
+            return {"model_version": None, "scored": 0, "flagged_sessions": [],
+                    "degraded_reason": exc.code, "next_step": "none"}
+        counts: dict[str, int] = {}
+        for item in scored:
+            counts[item["verdict"]] = counts.get(item["verdict"], 0) + 1
+        flagged = [s for s in scored if s["verdict"] in {"anomalous", "borderline"}][:5]
+        for item in flagged:
+            ref = f"ml:{version}:session:{item['session_id']}"
+            if ref not in ctx.evidence_ids:
+                ctx.evidence_ids.append(ref)
+        return {
+            "model_version": version,
+            "scored": len(scored),
+            "counts": counts,
+            "flagged_sessions": [
+                {
+                    "session_id": item["session_id"],
+                    "verdict": item["verdict"],
+                    "score": item["score"],
+                    "driving_view": item["driving_view"],
+                    "top_signal": (item["top_deviations"][0]["label"] if item["top_deviations"] else None),
+                }
+                for item in flagged
+            ],
+            "next_step": "request_authorized_active_probe" if flagged else "none",
+            "note": "Behavioural deviation from the lab baseline; not proof of attack; risk score unchanged.",
         }
 
     def query_graph_template(

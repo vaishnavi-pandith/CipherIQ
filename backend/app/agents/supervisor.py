@@ -201,11 +201,39 @@ class AgentSupervisor:
             )
             posture_res = self._gateway.assess_risk_posture(db, ctx)
             state.finding_ids = [UUID(f["id"]) for f in findings_res["findings"] if f["status"] == "open"]
+
+            # M04: behavioural anomaly cue (investigation trigger, never a severity escalator).
+            self._emit_event(
+                db,
+                run=run,
+                agent_name="Risk Intelligence",
+                event_type="agent.tool_called",
+                tool_name="score_session_anomalies",
+                status="running",
+            )
+            ml_res = self._gateway.score_session_anomalies(db, ctx, asset_ids=state.target_asset_ids)
+            self._emit_event(
+                db,
+                run=run,
+                agent_name="Risk Intelligence",
+                event_type="agent.tool_result",
+                tool_name="score_session_anomalies",
+                status="completed" if ml_res.get("model_version") else "degraded",
+                details=ml_res,
+            )
             state.evidence_ids = list(ctx.evidence_ids)
             decision = self._llm.summarize_stage(
                 role="Risk Intelligence",
                 objective=state.objective,
-                facts={"findings": findings_res["count"], "posture": posture_res},
+                facts={
+                    "findings": findings_res["count"],
+                    "posture": posture_res,
+                    "ml_anomalies": {
+                        "model_version": ml_res.get("model_version"),
+                        "counts": ml_res.get("counts", {}),
+                        "next_step": ml_res.get("next_step"),
+                    },
+                },
             )
             self._emit_event(
                 db,
@@ -216,6 +244,7 @@ class AgentSupervisor:
                 status="completed",
                 details={
                     "open_findings": len(state.finding_ids),
+                    "ml_flagged_sessions": len(ml_res.get("flagged_sessions", [])),
                     "overall_status": posture_res.get("overall_status"),
                     "model": decision.model,
                     "rationale": decision.rationale,

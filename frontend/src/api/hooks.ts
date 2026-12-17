@@ -322,3 +322,47 @@ export function useVerification(verificationId: string | null) {
       unwrap(api.GET("/api/v1/verification/{verification_id}", { params: { path: { verification_id: verificationId! } } })),
   });
 }
+
+// ---- Sprint 3 (Dev 1): M04 anomaly engine + RISK-03 roadmap ----------------------------------
+export function useMlModel() {
+  const key = useScopedKey("ml-model");
+  return useQuery({ queryKey: key, queryFn: () => unwrap(api.GET("/api/v1/ml/model")) });
+}
+
+export function useMlModels() {
+  const key = useScopedKey("ml-models");
+  return useQuery({ queryKey: key, queryFn: () => unwrap(api.GET("/api/v1/ml/models")) });
+}
+
+export function useMlAnomalies(captureId: string | null) {
+  const key = useScopedKey("ml-anomalies", captureId);
+  return useQuery({
+    queryKey: key,
+    queryFn: () =>
+      unwrap(api.GET("/api/v1/ml/anomalies", { params: { query: { capture_id: captureId ?? undefined, limit: 200 } } })),
+  });
+}
+
+export function useMlDrift() {
+  const key = useScopedKey("ml-drift");
+  return useQuery({ queryKey: key, queryFn: () => unwrap(api.GET("/api/v1/ml/drift")) });
+}
+
+/** Admin-only rollback/roll-forward to a registered, hash-pinned model version (audited). */
+export function useActivateModel() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ version, reason }: { version: string; reason: string }) =>
+      unwrap(api.POST("/api/v1/ml/models/{version}/activate", { params: { path: { version } }, body: { reason } })),
+    onSettled: () => {
+      void queryClient.invalidateQueries({
+        predicate: (q) => q.queryKey.some((k) => typeof k === "string" && k.startsWith("ml-")),
+      });
+    },
+  });
+}
+
+export function useMigrationRoadmap() {
+  const key = useScopedKey("risk-roadmap");
+  return useQuery({ queryKey: key, queryFn: () => unwrap(api.GET("/api/v1/risk/roadmap")) });
+}
