@@ -3,7 +3,6 @@ import { lazy, type ComponentType } from "react";
 import { BrowserRouter, Link, Navigate, Route, Routes } from "react-router-dom";
 import { Layout } from "@/components/Layout";
 import { queryClient } from "@/lib/queryClient";
-import { PlaceholderPage } from "@/pages/PlaceholderPage";
 
 /** Route-level code splitting: Cytoscape/Recharts load only with the pages that use them. */
 function page<K extends string>(loader: () => Promise<Record<K, ComponentType>>, name: K) {
@@ -21,13 +20,9 @@ const PoliciesPage = page(() => import("@/pages/PoliciesPage"), "PoliciesPage");
 const AgentsPage = page(() => import("@/pages/AgentsPage"), "AgentsPage");
 const RemediationPage = page(() => import("@/pages/RemediationPage"), "RemediationPage");
 const MailPage = page(() => import("@/pages/MailPage"), "MailPage");
+const ReportsPage = page(() => import("@/pages/ReportsPage"), "ReportsPage");
+const AdminPage = page(() => import("@/pages/AdminPage"), "AdminPage");
 const MlPage = page(() => import("@/pages/MlPage"), "MlPage");
-
-/** Pages delivered in later sprints (team-execution-plan.md). */
-const LATER_PAGES = [
-  { path: "/reports", title: "Forensic Reports", sprint: "Sprint 3", description: "Immutable assessment snapshots exported as JSON, HTML, and WeasyPrint PDF." },
-  { path: "/admin", title: "Administration & Audit", sprint: "Sprint 3", description: "Authorized scopes, system readiness, and append-only audit logs." },
-];
 
 function NotFound() {
   return (
@@ -57,9 +52,8 @@ export function AppRoutes() {
         <Route path="/remediation" element={<RemediationPage />} />
         <Route path="/mail" element={<MailPage />} />
         <Route path="/ml" element={<MlPage />} />
-        {LATER_PAGES.map((p) => (
-          <Route key={p.path} path={p.path} element={<PlaceholderPage title={p.title} route={p.path} description={`${p.description} (${p.sprint})`} />} />
-        ))}
+        <Route path="/reports" element={<ReportsPage />} />
+        <Route path="/admin" element={<AdminPage />} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>

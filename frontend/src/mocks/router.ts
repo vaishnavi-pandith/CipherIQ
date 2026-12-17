@@ -37,8 +37,8 @@ export function createMockServer(options: { latencyMs?: number; agentStepMs?: nu
   const latencyMs = options.latencyMs ?? 250;
   let db = createFixtures();
   let jobs = new Map<string, JobRecord>();
-  const sprint3 = createSprint3Mocks();
   const sprint2 = createSprint2Mocks({ jobs: () => jobs, agentStepMs: options.agentStepMs ?? 1100 });
+  const sprint3 = createSprint3Mocks();
 
   const routes: Record<string, Route> = {
     "POST /api/v1/auth/dev-token": {
@@ -214,6 +214,8 @@ export function createMockServer(options: { latencyMs?: number; agentStepMs?: nu
 
     // ---- Agents, remediation, approvals, execution, verification (Sprint 2, Dev 2 routes) ----
     ...sprint2.routes,
+
+    // ---- Reporting, audit logs, ML, roadmap & health (Sprint 3 routes) ----
     ...sprint3.routes,
 
     "GET /health/ready": {

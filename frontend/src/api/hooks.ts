@@ -11,6 +11,8 @@ type QueryOf<P extends keyof paths> = paths[P] extends { get: { parameters: { qu
 export type FindingFilters = Omit<QueryOf<"/api/v1/findings">, "limit" | "cursor">;
 export type SessionFilters = Omit<QueryOf<"/api/v1/sessions">, "limit" | "cursor">;
 export type IdentityFilters = Omit<QueryOf<"/api/v1/identities">, "limit" | "cursor">;
+export type ReportFilters = Omit<QueryOf<"/api/v1/reports">, "limit" | "cursor">;
+export type AuditFilters = Omit<QueryOf<"/api/v1/audit">, "limit" | "cursor">;
 
 export interface ListResult<T> {
   items: T[];
@@ -320,6 +322,104 @@ export function useVerification(verificationId: string | null) {
     enabled: Boolean(verificationId),
     queryFn: () =>
       unwrap(api.GET("/api/v1/verification/{verification_id}", { params: { path: { verification_id: verificationId! } } })),
+  });
+}
+
+// ---- Reporting, audit logs & health (Sprint 3, Dev 3 routes) --------------------------------
+
+export function useReports(filters: ReportFilters = {}, options: { enabled?: boolean } = {}) {
+  const f = clean(filters);
+  const key = useScopedKey("reports", f);
+  return useQuery({
+    queryKey: key,
+    enabled: options.enabled ?? true,
+    retry: false,
+    queryFn: () =>
+      listAll<Schemas["ReportResponse"]>((cursor) =>
+        unwrap(api.GET("/api/v1/reports", { params: { query: { ...f, limit: LIST_PAGE_SIZE, cursor } } })),
+      ),
+  });
+}
+
+export function useReport(reportId: string | null) {
+  const key = useScopedKey("report", reportId);
+  return useQuery({
+    queryKey: key,
+    enabled: Boolean(reportId),
+    retry: false,
+    queryFn: () =>
+      unwrap(api.GET("/api/v1/reports/{report_id}", { params: { path: { report_id: reportId! } } })),
+    refetchInterval: (query) => {
+      const status = query.state.data?.status;
+      return status && isTerminalJob(status) ? false : 1500;
+    },
+    staleTime: 0,
+  });
+}
+
+export function useCreateReport() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ body, idempotencyKey }: { body: Schemas["ReportCreateRequest"]; idempotencyKey: string }) =>
+      unwrap(
+        api.POST("/api/v1/reports", {
+          params: { header: { "Idempotency-Key": idempotencyKey } },
+          body,
+        }),
+      ),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ predicate: (q) => q.queryKey.includes("reports") || q.queryKey.includes("audit") });
+    },
+  });
+}
+
+export async function downloadReportArtifact(
+  reportId: string,
+  fallbackFormat: string = "json",
+): Promise<{ blob: Blob; filename: string; sha256: string | null }> {
+  const result = await api.GET("/api/v1/reports/{report_id}/download", {
+    params: { path: { report_id: reportId } },
+    parseAs: "blob",
+  });
+  const blob = await unwrap(Promise.resolve(result as { data?: unknown; error?: unknown; response: Response }));
+  const disposition = result.response.headers.get("content-disposition") ?? "";
+  const match = /filename="?([^";]+)"?/i.exec(disposition);
+  const filename = match?.[1] ?? `cipheriq-report-${reportId}.${fallbackFormat}`;
+  const sha256 = result.response.headers.get("x-cipheriq-sha256");
+  return {
+    blob: blob instanceof Blob ? blob : new Blob([String(blob)]),
+    filename,
+    sha256,
+  };
+}
+
+export function useAuditLogs(filters: AuditFilters = {}, options: { enabled?: boolean } = {}) {
+  const f = clean(filters);
+  const key = useScopedKey("audit", f);
+  return useQuery({
+    queryKey: key,
+    enabled: options.enabled ?? true,
+    retry: false,
+    queryFn: () =>
+      listAll<Schemas["AuditLogEntry"]>((cursor) =>
+        unwrap(api.GET("/api/v1/audit", { params: { query: { ...f, limit: LIST_PAGE_SIZE, cursor } } })),
+      ),
+  });
+}
+
+export function useHealthLive() {
+  return useQuery({
+    queryKey: ["health", "live"],
+    queryFn: () => unwrap(api.GET("/health/live")),
+    refetchInterval: 30_000,
+  });
+}
+
+export function useHealthReady() {
+  return useQuery({
+    queryKey: ["health", "ready"],
+    queryFn: () => unwrap(api.GET("/health/ready")),
+    refetchInterval: 30_000,
   });
 }
 
