@@ -6,6 +6,8 @@ Baseline v0.1 | 2026-12-17 | Planning specification; no implementation is assert
 
 CipherIQ audits existing SMTP/IMAP/POP3 infrastructure, assesses classical and post-quantum exposure, protects mail content at trusted endpoints using a hybrid cryptographic profile, and verifies approved remediation. Six specialized LangGraph agents use a Neo4j-backed hybrid GraphRAG service and deterministic security tools. React + Vite is the frontend. Email is the complete current domain; other protocols are extension points, not promised current integrations.
 
+
+
 ## Read in this order
 
 | Need | Canonical document |
