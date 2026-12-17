@@ -21,3 +21,7 @@ class VerificationResultResponse(BaseModel):
     evidence_ids: list[str] = Field(default_factory=list)
     verifier_actor: str
     created_at: datetime
+
+
+class VerificationReceiptRequest(BaseModel):
+    token: str = Field(min_length=20, max_length=8192)

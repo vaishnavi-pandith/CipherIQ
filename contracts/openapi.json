@@ -3377,6 +3377,21 @@
         "title": "VerificationCreateRequest",
         "type": "object"
       },
+      "VerificationReceiptRequest": {
+        "properties": {
+          "token": {
+            "maxLength": 8192,
+            "minLength": 20,
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "title": "VerificationReceiptRequest",
+        "type": "object"
+      },
       "VerificationResultResponse": {
         "properties": {
           "action_id": {
@@ -6451,6 +6466,7 @@
             "schema": {
               "anyOf": [
                 {
+                  "maxLength": 128,
                   "type": "string"
                 },
                 {
@@ -6499,6 +6515,56 @@
           }
         ],
         "summary": "Trigger Verification",
+        "tags": [
+          "verification"
+        ]
+      }
+    },
+    "/api/v1/verification/receipts": {
+      "post": {
+        "operationId": "submit_verification_receipt_api_v1_verification_receipts_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerificationReceiptRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "boolean"
+                  },
+                  "title": "Response Submit Verification Receipt Api V1 Verification Receipts Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Submit Verification Receipt",
         "tags": [
           "verification"
         ]

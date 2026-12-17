@@ -242,7 +242,10 @@ def build_assessment_snapshot(
     )
     verifications = (
         db.query(VerificationResult)
-        .filter_by(tenant_id=tenant_id)
+        .filter(
+            VerificationResult.tenant_id == tenant_id,
+            VerificationResult.verifier_actor != "baseline-snapshot",
+        )
         .order_by(VerificationResult.created_at.asc(), VerificationResult.id.asc())
         .all()
     )

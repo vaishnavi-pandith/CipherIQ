@@ -619,6 +619,29 @@ function VerificationResult({ verificationId }: { verificationId: string }) {
       {(v) => {
         const rows = diffRows(v.before_state, v.after_state);
         const status = toVerificationStatus(v.verdict);
+        const afterState = (v.after_state ?? {}) as {
+          message_protection?: { status?: unknown; reason?: unknown };
+          transport?: { status?: unknown; reason?: unknown };
+        };
+        const rawMsgStatus =
+          typeof afterState.message_protection?.status === "string"
+            ? afterState.message_protection.status
+            : null;
+        const msgStatus = rawMsgStatus
+          ? toVerificationStatus(rawMsgStatus)
+          : status === "verified" || status === "partial"
+            ? "verified"
+            : status;
+        const msgReason =
+          typeof afterState.message_protection?.reason === "string"
+            ? afterState.message_protection.reason
+            : null;
+        const msgCardClass =
+          msgStatus === "verified"
+            ? "rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-950"
+            : msgStatus === "failed"
+              ? "rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-950"
+              : "rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-900";
         return (
           <div className="space-y-3 rounded-xl border border-[#E2EBF8] p-4">
             <div className="flex flex-wrap items-center gap-2">
@@ -627,10 +650,12 @@ function VerificationResult({ verificationId }: { verificationId: string }) {
               <span className="text-xs text-[#64748B]">by {v.verifier_actor} · {formatDateTime(v.created_at)}</span>
             </div>
             <div className="grid gap-3 md:grid-cols-2">
-              <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-950">
+              <div className={msgCardClass}>
                 <div className="font-semibold">Application / Message Layer</div>
                 <p className="mt-1">
-                  Endpoint HYBRID_PQC_V1 metadata receipt verified: ML-KEM-768 + X25519 key establishment and ML-DSA-65 signing active on enrolled endpoints.
+                  {msgStatus === "verified"
+                    ? "Endpoint HYBRID_PQC_V1 metadata receipt verified: ML-KEM-768 + X25519 key establishment and ML-DSA-65 signing active on enrolled endpoints."
+                    : msgReason || `Independent endpoint receipt not yet verified (status: ${humanize(msgStatus)}). No fake green.`}
                 </p>
               </div>
               <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-950">

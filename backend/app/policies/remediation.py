@@ -21,6 +21,7 @@ from app.models.tables import (
     Finding,
     RemediationPlan,
     SecurityPolicy,
+    VerificationResult,
 )
 from app.outbox import emit_outbox_event
 from app.policies.engine import PolicyEngine
@@ -441,6 +442,10 @@ class RemediationGateway:
             .first()
         )
         if existing is not None:
+            if (existing.plan_id != plan_id or existing.approval_id != body.approval_id
+                    or (existing.receipt or {}).get("plan_hash") != body.plan_hash):
+                raise AppError(status_code=409, code="IDEMPOTENCY_CONFLICT",
+                               message="Execution idempotency key was used for a different request")
             return existing
 
         plan = self.get_plan(db, tenant_id=auth.tenant_id, plan_id=plan_id)
@@ -456,6 +461,13 @@ class RemediationGateway:
                 code="PLAN_HASH_MISMATCH",
                 message="Execution plan_hash does not match approved plan",
             )
+        current_hash = compute_plan_hash(
+            tenant_id=auth.tenant_id, target_asset_ids=plan.target_asset_ids,
+            finding_ids=plan.finding_ids, actions=plan.actions, policy_version=plan.policy_version,
+        )
+        if current_hash != plan.plan_hash:
+            raise AppError(status_code=409, code="PLAN_HASH_MISMATCH",
+                           message="Remediation plan no longer matches its approved hash")
 
         now = datetime.now(timezone.utc)
         if _ensure_utc(plan.expires_at) <= now:
@@ -489,6 +501,14 @@ class RemediationGateway:
                 message="Approval has expired before execution",
             )
 
+        before_findings = [
+            {"id": str(f.id), "rule_id": f.rule_id, "status": f.status,
+             "evidence_ids": f.evidence_ids, "observed_at": f.observed_at.isoformat()}
+            for f in db.query(Finding).filter(
+                Finding.tenant_id == auth.tenant_id,
+                Finding.id.in_([UUID(x) for x in plan.finding_ids]),
+            ).all()
+        ]
         before_policies = [
             {"id": str(p.id), "name": p.name, "subject": p.subject, "version": p.version, "status": p.status}
             for p in db.query(SecurityPolicy)
@@ -566,6 +586,14 @@ class RemediationGateway:
             receipt=receipt,
         )
         db.add(execution)
+        db.add(VerificationResult(
+            id=uuid4(), tenant_id=auth.tenant_id, action_id=execution.id,
+            verdict="pending", verifier_actor="baseline-snapshot",
+            before_state={"captured_at": now.isoformat(), "findings": before_findings,
+                          "policies": before_policies, "target_asset_ids": plan.target_asset_ids,
+                          "plan_hash": plan.plan_hash, "policy_version": plan.policy_version},
+            after_state={}, evidence_ids=[],
+        ))
         plan.status = "executed"
 
         if plan.run_id is not None:
@@ -575,8 +603,8 @@ class RemediationGateway:
                 .first()
             )
             if run is not None:
-                run.stage = "Completed"
-                run.status = "completed"
+                run.stage = "Verifying"
+                run.status = "verifying"
                 db.add(
                     AgentEvent(
                         id=uuid4(),

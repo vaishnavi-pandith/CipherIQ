@@ -47,6 +47,8 @@ class Settings(BaseSettings):
     # certificates are graded "unverified" rather than silently trusted.
     probe_trust_bundle: str = Field(default="")
     cors_origins: str = Field(default="http://localhost:5173,http://127.0.0.1:5173")
+    # JSON map of endpoint/observer subject to pinned Ed25519 public PEM, provisioned out of band.
+    verification_receipt_public_keys: str = Field(default="{}")
 
     def cors_origin_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
