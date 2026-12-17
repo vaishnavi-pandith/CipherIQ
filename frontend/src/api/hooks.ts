@@ -1,0 +1,222 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { LIST_MAX_PAGES, LIST_PAGE_SIZE } from "@/lib/constants";
+import type { paths } from "@/types/api.generated";
+import { api, unwrap, type Schemas } from "./client";
+import { useScopedKey } from "./queryKeys";
+
+type QueryOf<P extends keyof paths> = paths[P] extends { get: { parameters: { query?: infer Q } } }
+  ? NonNullable<Q>
+  : never;
+
+export type FindingFilters = Omit<QueryOf<"/api/v1/findings">, "limit" | "cursor">;
+export type SessionFilters = Omit<QueryOf<"/api/v1/sessions">, "limit" | "cursor">;
+export type IdentityFilters = Omit<QueryOf<"/api/v1/identities">, "limit" | "cursor">;
+
+export interface ListResult<T> {
+  items: T[];
+  total: number | null;
+  /** More rows exist beyond the page cap; the UI must say so instead of implying completeness. */
+  truncated: boolean;
+}
+
+interface Page<T> {
+  items: T[];
+  next_cursor?: string | null;
+  total?: number | null;
+}
+
+/** Walk cursor pages up to a cap (lab-sized lists). */
+async function listAll<T>(fetchPage: (cursor: string | undefined) => Promise<Page<T>>): Promise<ListResult<T>> {
+  const items: T[] = [];
+  let cursor: string | undefined;
+  let total: number | null = null;
+  for (let page = 0; page < LIST_MAX_PAGES; page++) {
+    const res = await fetchPage(cursor);
+    items.push(...res.items);
+    total = res.total ?? null;
+    if (!res.next_cursor) return { items, total, truncated: false };
+    cursor = res.next_cursor;
+  }
+  return { items, total, truncated: true };
+}
+
+/** Drop empty filter values so they are not sent as `?severity=`. */
+function clean<T extends object>(filters: T): T {
+  return Object.fromEntries(
+    Object.entries(filters).filter(([, v]) => v !== undefined && v !== null && v !== ""),
+  ) as T;
+}
+
+// ---- Forensics ----------------------------------------------------------------------------
+
+export function useAssets() {
+  const key = useScopedKey("assets");
+  return useQuery({
+    queryKey: key,
+    queryFn: () =>
+      listAll<Schemas["AssetSummary"]>((cursor) =>
+        unwrap(api.GET("/api/v1/assets", { params: { query: { limit: LIST_PAGE_SIZE, cursor } } })),
+      ),
+  });
+}
+
+export function useCaptures() {
+  const key = useScopedKey("captures");
+  return useQuery({
+    queryKey: key,
+    queryFn: () =>
+      listAll<Schemas["CaptureResponse"]>((cursor) =>
+        unwrap(api.GET("/api/v1/captures", { params: { query: { limit: LIST_PAGE_SIZE, cursor } } })),
+      ),
+  });
+}
+
+export function useSessions(filters: SessionFilters, options: { enabled?: boolean } = {}) {
+  const f = clean(filters);
+  const key = useScopedKey("sessions", f);
+  return useQuery({
+    queryKey: key,
+    enabled: options.enabled ?? true,
+    queryFn: () =>
+      listAll<Schemas["SessionSummary"]>((cursor) =>
+        unwrap(api.GET("/api/v1/sessions", { params: { query: { ...f, limit: LIST_PAGE_SIZE, cursor } } })),
+      ),
+  });
+}
+
+export function useSession(sessionId: string | null) {
+  const key = useScopedKey("session", sessionId);
+  return useQuery({
+    queryKey: key,
+    enabled: Boolean(sessionId),
+    queryFn: () =>
+      unwrap(api.GET("/api/v1/sessions/{session_id}", { params: { path: { session_id: sessionId! } } })),
+  });
+}
+
+export function useFindings(filters: FindingFilters, options: { enabled?: boolean } = {}) {
+  const f = clean(filters);
+  const key = useScopedKey("findings", f);
+  return useQuery({
+    queryKey: key,
+    enabled: options.enabled ?? true,
+    queryFn: () =>
+      listAll<Schemas["FindingResponse"]>((cursor) =>
+        unwrap(api.GET("/api/v1/findings", { params: { query: { ...f, limit: LIST_PAGE_SIZE, cursor } } })),
+      ),
+  });
+}
+
+export function useRiskPosture() {
+  const key = useScopedKey("risk-posture");
+  return useQuery({ queryKey: key, queryFn: () => unwrap(api.GET("/api/v1/risk/posture")) });
+}
+
+export function useQuantumReadiness() {
+  const key = useScopedKey("quantum-readiness");
+  return useQuery({ queryKey: key, queryFn: () => unwrap(api.GET("/api/v1/quantum/readiness")) });
+}
+
+/** Multipart capture upload with an Idempotency-Key, so a retried click never double-ingests. */
+export function useUploadCapture() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ file, scopeId, idempotencyKey }: { file: File; scopeId: string; idempotencyKey: string }) =>
+      unwrap(
+        api.POST("/api/v1/captures", {
+          params: { header: { "Idempotency-Key": idempotencyKey } },
+          body: { scope_id: scopeId, file: file as unknown as string },
+          bodySerializer: (body) => {
+            const form = new FormData();
+            form.append("scope_id", body.scope_id);
+            form.append("file", body.file as unknown as Blob, file.name);
+            return form;
+          },
+        }),
+      ),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ predicate: (q) => q.queryKey.includes("captures") });
+    },
+  });
+}
+
+const TERMINAL_JOB_STATES = new Set(["succeeded", "failed", "cancelled"]);
+
+export function isTerminalJob(status: string | undefined): boolean {
+  return status !== undefined && TERMINAL_JOB_STATES.has(status);
+}
+
+/** Poll a job every 1.5 s until it reaches a terminal state. */
+export function useJob(jobId: string | null) {
+  const key = useScopedKey("job", jobId);
+  return useQuery({
+    queryKey: key,
+    enabled: Boolean(jobId),
+    queryFn: () => unwrap(api.GET("/api/v1/jobs/{job_id}", { params: { path: { job_id: jobId! } } })),
+    refetchInterval: (query) => (isTerminalJob(query.state.data?.status) ? false : 1500),
+    staleTime: 0,
+  });
+}
+
+// ---- GraphRAG -----------------------------------------------------------------------------
+
+export function useGraphTemplates() {
+  const key = useScopedKey("graph-templates");
+  return useQuery({
+    queryKey: key,
+    queryFn: () => unwrap(api.GET("/api/v1/graph/templates")),
+    staleTime: 5 * 60_000,
+  });
+}
+
+export function useGraphQuery() {
+  return useMutation({
+    mutationFn: (body: Schemas["GraphQueryRequest"]) => unwrap(api.POST("/api/v1/graph/query", { body })),
+  });
+}
+
+export function useKnowledgeSearch(query: string) {
+  const q = query.trim();
+  const key = useScopedKey("knowledge", q);
+  return useQuery({
+    queryKey: key,
+    enabled: q.length >= 2,
+    queryFn: () => unwrap(api.POST("/api/v1/knowledge/search", { body: { query: q, top_k: 5 } })),
+  });
+}
+
+// ---- Key directory & policies ---------------------------------------------------------------
+
+export function useIdentities(filters: IdentityFilters) {
+  const f = clean(filters);
+  const key = useScopedKey("identities", f);
+  return useQuery({
+    queryKey: key,
+    queryFn: () =>
+      listAll<Schemas["IdentityPublicBundleResponse"]>((cursor) =>
+        unwrap(api.GET("/api/v1/identities", { params: { query: { ...f, limit: LIST_PAGE_SIZE, cursor } } })),
+      ),
+  });
+}
+
+export function useKeyLookup(identity: string | null) {
+  const key = useScopedKey("key-lookup", identity);
+  return useQuery({
+    queryKey: key,
+    enabled: Boolean(identity),
+    retry: false,
+    queryFn: () => unwrap(api.GET("/api/v1/keys/{identity}", { params: { path: { identity: identity! } } })),
+  });
+}
+
+export function usePolicies() {
+  const key = useScopedKey("policies");
+  return useQuery({
+    queryKey: key,
+    // GET /policies has no paging params in the contract yet; one page, flagged if the server has more.
+    queryFn: async (): Promise<ListResult<Schemas["PolicyResponse"]>> => {
+      const res = await unwrap(api.GET("/api/v1/policies"));
+      return { items: res.items, total: res.total ?? null, truncated: Boolean(res.next_cursor) };
+    },
+  });
+}

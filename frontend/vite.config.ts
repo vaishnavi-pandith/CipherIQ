@@ -14,6 +14,14 @@ export default defineConfig({
       "@": path.resolve(__dirname, "./src"),
     },
   },
+  // Pre-bundle heavy page deps so the dev server does not re-optimize and reload mid-session.
+  optimizeDeps: {
+    include: ["cytoscape", "recharts", "@radix-ui/react-dialog", "@radix-ui/react-tabs"],
+  },
+  preview: {
+    port: 4173,
+    host: "127.0.0.1",
+  },
   server: {
     port: 5173,
     host: "127.0.0.1",

@@ -6,7 +6,10 @@
  * scenarios S01–S05 (docs/testing/cyber-range.md); hashes and keys are placeholders.
  */
 import type { Schemas } from "@/api/client";
+import { MOCK_SCOPE_ID } from "@/lib/constants";
 import type { DemoTenant } from "@/stores/authStore";
+
+export { MOCK_SCOPE_ID };
 
 type Asset = Schemas["AssetSummary"];
 type Capture = Schemas["CaptureResponse"];
@@ -28,7 +31,6 @@ export interface TenantFixtures {
   citations: Schemas["KnowledgeCitation"][];
 }
 
-export const MOCK_SCOPE_ID = "5c0be000-0000-4000-8000-000000000001";
 
 const id = (prefix: string, n: number) =>
   `${prefix}-0000-4000-8000-${n.toString().padStart(12, "0")}`;
@@ -218,6 +220,38 @@ const graphA: Record<string, Schemas["GraphQueryResponse"]> = {
       { source: "alg:X25519", target: "std:RFC-8446", relationship: "DEFINED_BY", properties: {} },
     ],
     evidence_refs: [...(sessionsA[0].evidence_locators ?? []), "kb:FIPS-203#sec-1", "kb:RFC-8446#sec-4.2.7"],
+  },
+  algorithm_standards: {
+    nodes: [
+      { id: "alg:X25519", labels: ["CryptoAlgorithm"], properties: { name: "X25519", class: "classical" } },
+      { id: "alg:ML-KEM-768", labels: ["CryptoAlgorithm"], properties: { name: "ML-KEM-768", class: "post-quantum" } },
+      { id: "std:FIPS-203", labels: ["Standard"], properties: { name: "NIST FIPS 203 (ML-KEM)" } },
+      { id: "std:RFC-7748", labels: ["Standard"], properties: { name: "RFC 7748 (X25519/X448)" } },
+      { id: "vuln:HNDL-ECDH", labels: ["Vulnerability"], properties: { name: "Harvest-now-decrypt-later exposure of ECDH key establishment" } },
+    ],
+    edges: [
+      { source: "alg:X25519", target: "std:RFC-7748", relationship: "DEFINED_BY", properties: {} },
+      { source: "alg:X25519", target: "vuln:HNDL-ECDH", relationship: "AFFECTED_BY", properties: {} },
+      { source: "alg:X25519", target: "alg:ML-KEM-768", relationship: "MIGRATES_TO", properties: {} },
+      { source: "alg:ML-KEM-768", target: "std:FIPS-203", relationship: "DEFINED_BY", properties: {} },
+    ],
+    evidence_refs: ["kb:RFC-7748#sec-5", "kb:FIPS-203#sec-1"],
+  },
+  finding_evidence: {
+    nodes: [
+      { id: `finding:${id("f1d10000", 1)}`, labels: ["Finding"], properties: { name: "KEX_CLASSICAL (high)", rule_version: "1.0.0" } },
+      { id: `session:${sessionsA[0].id}`, labels: ["NetworkSession"], properties: { name: "S01 SMTP+STARTTLS", tls_version: "TLS 1.3" } },
+      { id: `asset:${MX1}`, labels: ["Asset"], properties: { name: "mx1.lab.cipheriq.test", criticality: "high" } },
+      { id: "alg:X25519", labels: ["CryptoAlgorithm"], properties: { name: "X25519", class: "classical" } },
+      { id: "std:FIPS-203", labels: ["Standard"], properties: { name: "NIST FIPS 203 (ML-KEM)" } },
+    ],
+    edges: [
+      { source: `finding:${id("f1d10000", 1)}`, target: `session:${sessionsA[0].id}`, relationship: "OBSERVED_IN", properties: {} },
+      { source: `asset:${MX1}`, target: `session:${sessionsA[0].id}`, relationship: "HANDLES", properties: {} },
+      { source: `session:${sessionsA[0].id}`, target: "alg:X25519", relationship: "NEGOTIATES", properties: {} },
+      { source: `finding:${id("f1d10000", 1)}`, target: "std:FIPS-203", relationship: "CITES", properties: {} },
+    ],
+    evidence_refs: [...(sessionsA[0].evidence_locators ?? []), "kb:FIPS-203#sec-1"],
   },
 };
 

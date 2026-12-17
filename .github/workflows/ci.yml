@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend tests + contract drift
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11" # matches backend/Dockerfile
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+      - name: Install backend
+        working-directory: backend
+        run: pip install -e ".[dev]"
+      - name: Pytest
+        working-directory: backend
+        run: python -m pytest -q
+      - name: OpenAPI contract is up to date
+        run: |
+          python infrastructure/scripts/export_openapi.py
+          git diff --exit-code -- contracts/openapi.json || {
+            echo "::error::contracts/openapi.json is stale. Run: python infrastructure/scripts/export_openapi.py"; exit 1; }
+
+  frontend:
+    name: Frontend typecheck, unit, build, e2e
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Generated API types match the contract
+        run: |
+          npm run generate:api
+          git diff --exit-code -- src/types/api.generated.ts || {
+            echo "::error::api.generated.ts is stale. Run: cd frontend && npm run generate:api"; exit 1; }
+      - name: Typecheck
+        run: npx tsc -b
+      - name: Unit, component and axe tests
+        run: npm test
+      - name: Live build contains no mock fixtures
+        run: |
+          VITE_USE_MOCKS=false npm run build
+          if grep -rl "MOCK_NOT_IMPLEMENTED" dist/assets; then echo "::error::mock code leaked into the live bundle"; exit 1; fi
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - name: E2E journeys + WCAG 2.1 AA (mock mode, production build)
+        run: npm run test:e2e
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: frontend/playwright-report
+          retention-days: 7

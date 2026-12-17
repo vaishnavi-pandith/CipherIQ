@@ -13,7 +13,7 @@ import {
   ShieldCheck,
   Sliders,
 } from "lucide-react";
-import { useEffect } from "react";
+import { Suspense, useEffect } from "react";
 import { NavLink, Outlet } from "react-router-dom";
 import { AuthStatus } from "@/components/AuthStatus";
 import {
@@ -49,6 +49,12 @@ export function Layout() {
 
   return (
     <div className="flex min-h-screen bg-slate-950 text-slate-100">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-cyan-600 focus:px-3 focus:py-2 focus:text-white"
+      >
+        Skip to main content
+      </a>
       <aside className="w-60 shrink-0 border-r border-slate-800 bg-slate-900/70 p-4">
         <div className="mb-6 flex items-center gap-2 px-2">
           <ShieldCheck className="h-6 w-6 text-cyan-400" aria-hidden="true" />
@@ -131,8 +137,16 @@ export function Layout() {
           </div>
         </header>
 
-        <main className="flex-1 p-6">
-          <Outlet />
+        <main id="main-content" tabIndex={-1} className="flex-1 p-6 focus:outline-none">
+          <Suspense
+            fallback={
+              <div role="status" aria-live="polite" className="text-sm text-slate-400">
+                Loading page…
+              </div>
+            }
+          >
+            <Outlet />
+          </Suspense>
         </main>
       </div>
     </div>

@@ -8,6 +8,7 @@
 import type { Middleware } from "openapi-fetch";
 import type { Schemas } from "@/api/client";
 import type { DemoRole, DemoTenant } from "@/stores/authStore";
+import { sha256Hex } from "@/lib/pcap";
 import { createFixtures, type TenantFixtures } from "./fixtures";
 
 type Query = Record<string, unknown>;
@@ -64,10 +65,6 @@ export const GRAPH_TEMPLATES: Schemas["GraphTemplateDescriptor"][] = [
   { template_id: "finding_evidence", title: "Finding evidence subgraph", description: "A finding with its session, asset, algorithm, and cited standards/recommendations.", required_params: ["finding_id"], path_pattern: "Finding-[:OBSERVED_IN]->NetworkSession<-[:HANDLES]-Asset; Finding-[:CITES]->Standard", default_max_depth: 3 },
 ];
 
-async function sha256Hex(blob: Blob): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", await blob.arrayBuffer());
-  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
-}
 
 export interface MockServer {
   middleware: Middleware;
