@@ -16,6 +16,20 @@ jobs:
   backend:
     name: Backend tests + contract drift
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: cipheriq
+          POSTGRES_PASSWORD: cipheriq
+          POSTGRES_DB: cipheriq
+        ports:
+          - "5432:5432"
+        options: >-
+          --health-cmd "pg_isready -U cipheriq -d cipheriq"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -26,6 +40,9 @@ jobs:
       - name: Install backend
         working-directory: backend
         run: pip install -e ".[dev]"
+      - name: Run database migrations
+        working-directory: backend
+        run: alembic upgrade head
       - name: Pytest
         working-directory: backend
         run: python -m pytest -q
