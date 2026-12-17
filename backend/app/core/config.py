@@ -36,7 +36,7 @@ class Settings(BaseSettings):
     auth_token_ttl_minutes: int = Field(default=60)
 
     llm_provider: str = Field(default="gemini")
-    llm_model: str = Field(default="gemini-2.5-flash")
+    llm_model: str = Field(default="gemini-3.5-flash-lite")
     llm_api_key: str = Field(default="")
     embedding_model: str = Field(default="sentence-transformers/all-MiniLM-L6-v2")
 

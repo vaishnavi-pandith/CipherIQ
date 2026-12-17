@@ -1395,6 +1395,11 @@ export interface components {
         RemediationPlanResponse: {
             /** Actions */
             actions?: Record<string, unknown>[];
+            /**
+             * Approval Id
+             * @default null
+             */
+            approval_id?: string | null;
             /** Expected Effects */
             expected_effects?: string[];
             /**

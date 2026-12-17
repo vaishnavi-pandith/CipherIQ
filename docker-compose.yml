@@ -38,6 +38,9 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
+    env_file:
+      - path: ./backend/.env
+        required: false
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-cipheriq}:${POSTGRES_PASSWORD:-cipheriq}@postgres:5432/${POSTGRES_DB:-cipheriq}
       NEO4J_URI: bolt://neo4j:7687

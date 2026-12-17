@@ -1815,6 +1815,19 @@
             "title": "Actions",
             "type": "array"
           },
+          "approval_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Approval Id"
+          },
           "expected_effects": {
             "items": {
               "type": "string"
