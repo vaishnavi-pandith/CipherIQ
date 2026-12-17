@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { Download, Eye, EyeOff, FileUp, HelpCircle, ListFilter } from "lucide-react";
 import { useEffect, useId, useRef, useState, type ChangeEvent } from "react";
 import { useLocation } from "react-router-dom";
@@ -95,19 +96,27 @@ function UploadCard({ onIngested }: { onIngested: (captureId: string) => void })
   const [scopeId, setScopeId] = useState(USE_MOCKS ? MOCK_SCOPE_ID : LAB_SCOPE_ID);
   const [localHash, setLocalHash] = useState<string | null>(null);
   const [idempotencyKey, setIdempotencyKey] = useState<string>(() => crypto.randomUUID());
+  const queryClient = useQueryClient();
   const upload = useUploadCapture();
   const job = useJob(upload.data?.job_id ?? null);
   const notifiedRef = useRef<string | null>(null);
 
-  const jobDone = job.data?.status === "succeeded";
+  const jobDone = job.data?.status === "succeeded" || job.data?.status === "completed";
   const acceptedCaptureId = upload.data?.capture_id;
   useEffect(() => {
-    // Once ingest succeeds, select the new capture so its sessions show immediately (once per capture).
+    // Once ingest succeeds, select the new capture and refresh dependent views (once per capture).
     if (jobDone && acceptedCaptureId && notifiedRef.current !== acceptedCaptureId) {
       notifiedRef.current = acceptedCaptureId;
+      void queryClient.invalidateQueries({
+        predicate: (q) =>
+          q.queryKey.some((part) =>
+            typeof part === "string" &&
+            ["captures", "sessions", "findings", "assets", "risk-posture", "quantum-readiness"].includes(part),
+          ),
+      });
       onIngested(acceptedCaptureId);
     }
-  }, [jobDone, acceptedCaptureId, onIngested]);
+  }, [jobDone, acceptedCaptureId, onIngested, queryClient]);
 
   const onFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
     const selected = event.target.files?.[0] ?? null;

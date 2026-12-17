@@ -140,7 +140,7 @@ export function useUploadCapture() {
   });
 }
 
-const TERMINAL_JOB_STATES = new Set(["succeeded", "failed", "cancelled"]);
+const TERMINAL_JOB_STATES = new Set(["succeeded", "completed", "failed", "cancelled"]);
 
 export function isTerminalJob(status: string | undefined): boolean {
   return status !== undefined && TERMINAL_JOB_STATES.has(status);

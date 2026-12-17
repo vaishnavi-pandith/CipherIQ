@@ -67,7 +67,8 @@ services:
       dockerfile: Dockerfile
       args:
         VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8000}
-        VITE_USE_MOCKS: ${VITE_USE_MOCKS:-true}
+        VITE_USE_MOCKS: ${VITE_USE_MOCKS:-false}
+        VITE_LAB_SCOPE_ID: ${VITE_LAB_SCOPE_ID:-5c0be000-0000-4000-8000-000000000001}
     ports:
       - "127.0.0.1:5173:80"
     depends_on:
