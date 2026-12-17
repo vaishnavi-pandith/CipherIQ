@@ -9,9 +9,6 @@ import json
 from typing import Any
 from uuid import UUID
 
-from cryptography.exceptions import InvalidSignature
-from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
-from cryptography.hazmat.primitives.serialization import load_pem_public_key
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
@@ -91,7 +88,17 @@ def validate_public_bundle(public_bundle: dict[str, Any], profile: str) -> str:
     return compute_bundle_fingerprint(public_bundle)
 
 
-def _load_ed25519_key(raw_key: Any) -> Ed25519PublicKey:
+def _load_ed25519_key(raw_key: Any) -> Any:
+    try:
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+        from cryptography.hazmat.primitives.serialization import load_pem_public_key
+    except ImportError as exc:
+        raise AppError(
+            status_code=501,
+            code="ED25519_UNAVAILABLE",
+            message="Ed25519 verification dependency is not installed in this runtime",
+        ) from exc
+
     if not isinstance(raw_key, str) or not raw_key.strip():
         raise AppError(
             status_code=400,
@@ -128,6 +135,15 @@ def verify_proof_of_possession(
     challenge = f"cipheriq-pop-v1:{norm_email}:{profile}:{fingerprint}".encode()
 
     if proof_of_possession.startswith("ed25519:"):
+        try:
+            from cryptography.exceptions import InvalidSignature
+        except ImportError as exc:
+            raise AppError(
+                status_code=501,
+                code="ED25519_UNAVAILABLE",
+                message="Ed25519 verification dependency is not installed in this runtime",
+            ) from exc
+
         sig_b64 = proof_of_possession.removeprefix("ed25519:")
         pub_key = _load_ed25519_key(public_bundle.get("ed25519_pk"))
         try:

@@ -8,8 +8,6 @@ import os
 import re
 from typing import Protocol
 
-import numpy as np
-
 from app.core.config import get_settings
 
 EMBEDDING_DIM = 384
@@ -85,16 +83,16 @@ class DeterministicHashEmbedder:
         self.model_version = "deterministic-hash-384-v1"
 
     def embed_text(self, text: str) -> list[float]:
-        vec = np.zeros(self.dim, dtype=np.float32)
+        vec = [0.0] * self.dim
         for feat, weight in _tokenize_with_features(text):
             digest = hashlib.blake2b(feat.encode("utf-8"), digest_size=8).digest()
             idx = int.from_bytes(digest[:4], "little") % self.dim
             sign = 1.0 if (digest[4] & 1) == 0 else -1.0
             vec[idx] += sign * weight
-        norm = float(np.linalg.norm(vec))
+        norm = math.sqrt(sum(v * v for v in vec))
         if norm > 0.0:
-            vec /= norm
-        return [float(x) for x in vec.tolist()]
+            vec = [v / norm for v in vec]
+        return vec
 
     def embed_batch(self, texts: list[str]) -> list[list[float]]:
         return [self.embed_text(t) for t in texts]

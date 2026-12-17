@@ -41,6 +41,12 @@ SUPPORTED_TEMPLATES: frozenset[str] = frozenset(
 )
 
 _TOKEN_RE = re.compile(r"[a-z0-9]+(?:[-_.][a-z0-9]+)*")
+_LUCENE_ESCAPE_RE = re.compile(r'([+\-&|!(){}\[\]^"~*?:\\/])')
+
+
+def _escape_lucene(query: str) -> str:
+    """Escape Lucene special characters before querying Neo4j full-text indexes."""
+    return _LUCENE_ESCAPE_RE.sub(r"\\\1", query.strip())
 
 
 def tenant_node_key(tenant_id: str, label: str, entity_id: str) -> str:
@@ -633,11 +639,14 @@ class Neo4jGraphStore:
         return int(rows[0]["deleted"]) if rows else 0
 
     def fulltext_chunks(self, *, query: str, top_k: int) -> list[tuple[dict[str, Any], float]]:
+        safe_q = _escape_lucene(query)
+        if not safe_q:
+            return []
         rows = self._client.execute_read(
             "CALL db.index.fulltext.queryNodes('kb_chunk_fulltext', $q, {limit: $top_k}) "
             "YIELD node, score "
             "RETURN elementId(node) AS eid, labels(node) AS labels, properties(node) AS props, score",
-            {"q": query, "top_k": top_k},
+            {"q": safe_q, "top_k": top_k},
         )
         return [
             (_serialize_node(str(r["eid"]), list(r["labels"]), dict(r["props"])), float(r["score"]))
@@ -667,11 +676,14 @@ class Neo4jGraphStore:
         query: str,
         top_k: int,
     ) -> list[tuple[dict[str, Any], float]]:
+        safe_q = _escape_lucene(query)
+        if not safe_q:
+            return []
         rows = self._client.execute_read(
             "CALL db.index.fulltext.queryNodes('kb_entity_fulltext', $q, {limit: $top_k}) "
             "YIELD node, score "
             "RETURN elementId(node) AS eid, labels(node) AS labels, properties(node) AS props, score",
-            {"q": query, "top_k": top_k},
+            {"q": safe_q, "top_k": top_k},
         )
         return [
             (_serialize_node(str(r["eid"]), list(r["labels"]), dict(r["props"])), float(r["score"]))
@@ -698,7 +710,13 @@ class Neo4jGraphStore:
                     "relationship": ek[1],
                     "properties": dict(edge.get("props", {})),
                 }
-        return list(nodes_by_id.values()), list(edges_by_key.values())
+        # Filter out dangling edges whose endpoint nodes were truncated by $limit
+        valid_edges = [
+            edge
+            for (src, _rel, dst), edge in edges_by_key.items()
+            if src in nodes_by_id and dst in nodes_by_id
+        ]
+        return list(nodes_by_id.values()), valid_edges
 
     def expand_neighborhood(
         self,
@@ -725,7 +743,9 @@ class Neo4jGraphStore:
             "WHERE ALL(n IN nodes(p) WHERE n.tenant_id IS NULL OR n.tenant_id = $tenant_id) "
             "WITH collect(DISTINCT s) + collect(DISTINCT m) AS raw_nodes, "
             "collect(relationships(p)) AS rel_lists "
-            "WITH [n IN raw_nodes WHERE n IS NOT NULL][0..$limit] AS picked_nodes, "
+            "UNWIND raw_nodes AS rn "
+            "WITH collect(DISTINCT rn) AS uniq_nodes, rel_lists "
+            "WITH [n IN uniq_nodes WHERE n IS NOT NULL][0..$limit] AS picked_nodes, "
             "reduce(acc = [], rs IN rel_lists | acc + rs) AS all_rels "
             "RETURN [n IN picked_nodes | {id: elementId(n), labels: labels(n), props: properties(n)}] AS nodes, "
             "[r IN all_rels | {source: elementId(startNode(r)), target: elementId(endNode(r)), "

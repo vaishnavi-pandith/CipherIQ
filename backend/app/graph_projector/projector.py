@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any
@@ -14,6 +15,45 @@ from app.knowledge.store import GraphStore, tenant_node_key
 from app.models.tables import OutboxEvent
 
 SUPPORTED_SCHEMA_VERSIONS: frozenset[str] = frozenset({"1.0"})
+
+_CANONICAL_ALGORITHMS: dict[str, str] = {
+    "x25519": "X25519",
+    "secp256r1": "ECDHE-P256",
+    "p-256": "ECDHE-P256",
+    "ecdhe-p256": "ECDHE-P256",
+    "ecdhe-secp256r1": "ECDHE-P256",
+    "rsa": "RSA-2048",
+    "rsa-2048": "RSA-2048",
+    "plaintext": "PLAINTEXT",
+    "x25519mlkem768": "X25519MLKEM768",
+    "secp256r1mlkem768": "SecP256r1MLKEM768",
+}
+
+_CANONICAL_TLS_PROTOCOLS: dict[str, str] = {
+    "tlsv1.3": "TLS_1_3",
+    "tls 1.3": "TLS_1_3",
+    "tls_1_3": "TLS_1_3",
+    "tlsv1.2": "TLS_1_2",
+    "tls 1.2": "TLS_1_2",
+    "tls_1_2": "TLS_1_2",
+    "tlsv1.1": "TLS_1_1",
+    "tls 1.1": "TLS_1_1",
+    "tls_1_1": "TLS_1_1",
+    "tlsv1.0": "TLS_1_0",
+    "tls 1.0": "TLS_1_0",
+    "tls_1_0": "TLS_1_0",
+}
+
+
+def _canonicalize_algorithm(raw: str) -> str:
+    cleaned = raw.strip()
+    return _CANONICAL_ALGORITHMS.get(cleaned.lower(), cleaned)
+
+
+def _canonicalize_tls_protocol(raw: str | None) -> str | None:
+    if not raw:
+        return None
+    return _CANONICAL_TLS_PROTOCOLS.get(raw.strip().lower())
 
 _EVENT_ALIASES: dict[str, str] = {
     "SessionObserved": "session.observed",
@@ -205,6 +245,7 @@ class GraphProjector:
                 "tenant_id": tenant_id,
                 "protocol": protocol,
                 "tls_version": tls_version,
+                "cipher_suite": payload.get("cipher_suite"),
                 "visibility": visibility,
                 "capture_id": capture_id,
                 "src_ip": payload.get("src_ip", ""),
@@ -216,9 +257,21 @@ class GraphProjector:
         )
 
         # Upsert Asset and link HANDLES
-        asset_id = str(payload.get("asset_id") or payload.get("dst_hostname") or payload.get("dst_ip") or "")
+        asset_id = str(
+            payload.get("asset_id")
+            or payload.get("hostname")
+            or payload.get("dst_hostname")
+            or payload.get("dst_ip")
+            or ""
+        )
         if asset_id:
             asset_nk = tenant_node_key(tenant_id, "Asset", asset_id)
+            hostname = str(
+                payload.get("hostname")
+                or payload.get("dst_hostname")
+                or payload.get("dst_ip")
+                or asset_id
+            )
             self._store.upsert_node(
                 label="Asset",
                 key_field="node_key",
@@ -227,7 +280,7 @@ class GraphProjector:
                     "node_key": asset_nk,
                     "id": asset_id,
                     "tenant_id": tenant_id,
-                    "hostname": str(payload.get("dst_hostname") or payload.get("dst_ip") or asset_id),
+                    "hostname": hostname,
                     "kind": str(payload.get("asset_kind") or "mail-server"),
                 },
             )
@@ -242,7 +295,7 @@ class GraphProjector:
                 properties={"observed_at": occurred_at},
             )
 
-        # Link Protocol
+        # Link application Protocol and canonical TLS Protocol when observed
         if protocol:
             self._store.upsert_node(
                 label="Protocol",
@@ -261,10 +314,41 @@ class GraphProjector:
                 properties={"tls_version": tls_version},
             )
 
+        canonical_tls = _canonicalize_tls_protocol(
+            str(tls_version) if tls_version is not None else None
+        )
+        if canonical_tls:
+            self._store.upsert_node(
+                label="Protocol",
+                key_field="canonical_id",
+                key_value=canonical_tls,
+                properties={"canonical_id": canonical_tls, "name": canonical_tls},
+            )
+            self._store.upsert_edge(
+                src_label="NetworkSession",
+                src_key_field="node_key",
+                src_key_value=session_nk,
+                rel_type="USES_PROTOCOL",
+                dst_label="Protocol",
+                dst_key_field="canonical_id",
+                dst_key_value=canonical_tls,
+                properties={"observed_at": occurred_at},
+            )
+
         # Distinguish negotiated algorithm (NEGOTIATES) vs offered candidates (OFFERS)
-        negotiated_alg = payload.get("negotiated_kex") or payload.get("negotiated_algorithm")
-        if negotiated_alg:
-            alg_id = str(negotiated_alg)
+        raw_neg = (
+            payload.get("negotiated_group")
+            or payload.get("negotiated_kex")
+            or payload.get("negotiated_algorithm")
+        )
+        if raw_neg:
+            alg_id = _canonicalize_algorithm(str(raw_neg))
+        elif tls_version is None:
+            alg_id = "PLAINTEXT"
+        else:
+            alg_id = ""
+
+        if alg_id:
             self._store.upsert_node(
                 label="CryptoAlgorithm",
                 key_field="canonical_id",
@@ -283,7 +367,7 @@ class GraphProjector:
             )
 
         for offered in payload.get("offered_algorithms", []):
-            off_id = str(offered)
+            off_id = _canonicalize_algorithm(str(offered))
             self._store.upsert_node(
                 label="CryptoAlgorithm",
                 key_field="canonical_id",
@@ -514,7 +598,8 @@ class GraphProjector:
         payload: dict[str, Any],
         force: bool,
     ) -> str:
-        asset_id = str(payload.get("asset_id") or f"tenant-posture-{agg_id}")
+        assessment_id = str(payload.get("assessment_id") or agg_id)
+        asset_id = str(payload.get("asset_id") or f"tenant-posture-{assessment_id}")
         if not force and self._is_stale(
             tenant_id=tenant_id,
             label="Asset",
@@ -532,9 +617,12 @@ class GraphProjector:
                 "node_key": asset_nk,
                 "id": asset_id,
                 "tenant_id": tenant_id,
-                "dimension_scores": payload.get("dimension_scores", {}),
+                "overall_status": str(payload.get("overall_status") or "unknown"),
+                "dimension_scores_json": json.dumps(
+                    payload.get("dimension_scores", {}), sort_keys=True
+                ),
                 "coverage_ratio": float(payload.get("coverage_ratio", 0.0)),
-                "critical_overrides": payload.get("critical_overrides", []),
+                "critical_overrides": [str(x) for x in payload.get("critical_overrides", [])],
                 "weights_version": str(payload.get("weights_version") or "v1"),
                 "last_assessed_at": occurred_at,
                 "revision": revision,

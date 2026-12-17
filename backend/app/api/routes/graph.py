@@ -1,9 +1,14 @@
 """GraphRAG template query and hybrid knowledge search routes (Dev 2)."""
 
 from fastapi import APIRouter, Depends
+from sqlalchemy.exc import OperationalError
+from sqlalchemy.orm import Session
 
 from app.auth.rbac import AuthContext, require_roles
+from app.core.config import get_settings
+from app.core.database import get_db
 from app.core.errors import AppError
+from app.jobs.graph_sync import sync_pending_outbox
 from app.knowledge.retrieval import HybridGraphRAGService
 from app.knowledge.store import GraphStore, get_graph_store
 from app.schemas.graph import (
@@ -62,6 +67,14 @@ GRAPH_TEMPLATE_CATALOGUE: list[GraphTemplateDescriptor] = [
 _TEMPLATES_BY_ID = {t.template_id: t for t in GRAPH_TEMPLATE_CATALOGUE}
 
 
+def _sync_outbox_safe(db: Session, store: GraphStore) -> None:
+    try:
+        sync_pending_outbox(db, store=store, batch_size=100)
+    except OperationalError:
+        if not get_settings().lab_mode:
+            raise
+
+
 @router.get("/graph/templates", response_model=list[GraphTemplateDescriptor])
 def list_graph_templates(
     _auth: AuthContext = Depends(require_roles("viewer", "analyst", "operator", "auditor", "admin")),
@@ -74,6 +87,7 @@ def query_graph(
     body: GraphQueryRequest,
     auth: AuthContext = Depends(require_roles("analyst", "admin")),
     store: GraphStore = Depends(get_graph_store),
+    db: Session = Depends(get_db),
 ) -> GraphQueryResponse:
     template = _TEMPLATES_BY_ID[body.template_id]
     missing = [p for p in template.required_params if p not in body.params]
@@ -89,6 +103,7 @@ def query_graph(
             code="GRAPH_TEMPLATE_PARAM_FORBIDDEN",
             message="tenant_id is derived from the authenticated token and cannot be supplied",
         )
+    _sync_outbox_safe(db, store)
     service = HybridGraphRAGService(store)
     result = service.run_template_query(
         tenant_id=auth.tenant_id,
@@ -104,7 +119,9 @@ def search_knowledge(
     body: KnowledgeSearchRequest,
     auth: AuthContext = Depends(require_roles("analyst", "admin")),
     store: GraphStore = Depends(get_graph_store),
+    db: Session = Depends(get_db),
 ) -> KnowledgeSearchResponse:
+    _sync_outbox_safe(db, store)
     service = HybridGraphRAGService(store)
     result = service.search_knowledge(
         tenant_id=auth.tenant_id,
