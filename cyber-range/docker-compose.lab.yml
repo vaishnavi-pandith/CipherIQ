@@ -1,17 +1,27 @@
-# Isolated Cyber Range skeleton (Sprint 0).
+# Isolated Cyber Range (Sprint 1: Postfix + Dovecot + Alice/Bob endpoints).
 # Composable with root docker-compose.yml:
 #   docker compose -f docker-compose.yml -f cyber-range/docker-compose.lab.yml up -d
 
 services:
   postfix:
-    image: alpine:3.20
-    command: ["sh", "-c", "echo 'Postfix lab skeleton ready in Sprint 1' && sleep infinity"]
+    build:
+      context: ./postfix
+      dockerfile: Dockerfile
+    hostname: mail.cipheriq.test
+    ports:
+      - "127.0.0.1:2525:25"
+      - "127.0.0.1:5870:587"
     networks:
       - cipheriq_lab
 
   dovecot:
-    image: alpine:3.20
-    command: ["sh", "-c", "echo 'Dovecot lab skeleton ready in Sprint 1' && sleep infinity"]
+    build:
+      context: ./dovecot
+      dockerfile: Dockerfile
+    hostname: imap.cipheriq.test
+    ports:
+      - "127.0.0.1:1143:143"
+      - "127.0.0.1:1993:993"
     networks:
       - cipheriq_lab
 
