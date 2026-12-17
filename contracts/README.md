@@ -28,3 +28,9 @@ cd frontend && npm run generate:api
 ```
 
 The tests are in `backend/tests/test_sprint1_contract_gaps.py`.
+
+### Open contract gaps
+
+Tracked in the [known gaps register](../docs/gaps/README.md), in particular [GAP-001](../docs/gaps/GAP-001-scope-discovery.md) (scope discovery for capture upload), [GAP-002](../docs/gaps/GAP-002-contract-stub-implementation.md) (owners implementing the Sprint 1 stubs), [GAP-003](../docs/gaps/GAP-003-unknown-field-reasons.md) (unknown-field reasons) and [GAP-006](../docs/gaps/GAP-006-optional-response-defaults.md) (optional response defaults).
+
+`generate:api` now runs with `--empty-objects-unknown --default-non-nullable false`; see [frontend/README.md](../frontend/README.md#codegen-flags).

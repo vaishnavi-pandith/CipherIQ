@@ -13,8 +13,16 @@ import {
   ShieldCheck,
   Sliders,
 } from "lucide-react";
+import { Suspense, useEffect } from "react";
 import { NavLink, Outlet } from "react-router-dom";
-import { DemoRole, DemoTenant, useAuthStore } from "@/stores/authStore";
+import { AuthStatus } from "@/components/AuthStatus";
+import {
+  DEMO_ROLES,
+  DEMO_TENANTS,
+  type DemoRole,
+  type DemoTenant,
+  useAuthStore,
+} from "@/stores/authStore";
 
 const NAV_ITEMS = [
   { to: "/overview", label: "Overview", Icon: LayoutDashboard },
@@ -33,10 +41,20 @@ const NAV_ITEMS = [
 ];
 
 export function Layout() {
-  const { tenant, role, useMocks, setTenant, setRole } = useAuthStore();
+  const { tenant, role, useMocks, setTenant, setRole, ensureToken } = useAuthStore();
+
+  useEffect(() => {
+    void ensureToken();
+  }, [ensureToken]);
 
   return (
     <div className="flex min-h-screen bg-slate-950 text-slate-100">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-cyan-600 focus:px-3 focus:py-2 focus:text-white"
+      >
+        Skip to main content
+      </a>
       <aside className="w-60 shrink-0 border-r border-slate-800 bg-slate-900/70 p-4">
         <div className="mb-6 flex items-center gap-2 px-2">
           <ShieldCheck className="h-6 w-6 text-cyan-400" aria-hidden="true" />
@@ -85,6 +103,7 @@ export function Layout() {
           </div>
 
           <div className="flex items-center gap-3 text-xs">
+            <AuthStatus />
             <label className="flex items-center gap-1.5 text-slate-300">
               <span>Tenant</span>
               <select
@@ -93,8 +112,11 @@ export function Layout() {
                 onChange={(e) => setTenant(e.target.value as DemoTenant)}
                 className="rounded border border-slate-700 bg-slate-900 px-2 py-1 text-slate-100 focus:outline-none focus:ring-2 focus:ring-cyan-400"
               >
-                <option value="tenant-a">tenant-a</option>
-                <option value="tenant-b">tenant-b</option>
+                {DEMO_TENANTS.map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
+                ))}
               </select>
             </label>
             <label className="flex items-center gap-1.5 text-slate-300">
@@ -105,19 +127,26 @@ export function Layout() {
                 onChange={(e) => setRole(e.target.value as DemoRole)}
                 className="rounded border border-slate-700 bg-slate-900 px-2 py-1 text-slate-100 focus:outline-none focus:ring-2 focus:ring-cyan-400"
               >
-                <option value="analyst">analyst</option>
-                <option value="approver">approver</option>
-                <option value="operator">operator</option>
-                <option value="auditor">auditor</option>
-                <option value="admin">admin</option>
-                <option value="viewer">viewer</option>
+                {DEMO_ROLES.map((r) => (
+                  <option key={r} value={r}>
+                    {r}
+                  </option>
+                ))}
               </select>
             </label>
           </div>
         </header>
 
-        <main className="flex-1 p-6">
-          <Outlet />
+        <main id="main-content" tabIndex={-1} className="flex-1 p-6 focus:outline-none">
+          <Suspense
+            fallback={
+              <div role="status" aria-live="polite" className="text-sm text-slate-400">
+                Loading page…
+              </div>
+            }
+          >
+            <Outlet />
+          </Suspense>
         </main>
       </div>
     </div>

@@ -1,100 +1,71 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { lazy, type ComponentType } from "react";
+import { BrowserRouter, Link, Navigate, Route, Routes } from "react-router-dom";
 import { Layout } from "@/components/Layout";
+import { queryClient } from "@/lib/queryClient";
 import { PlaceholderPage } from "@/pages/PlaceholderPage";
 
-const queryClient = new QueryClient();
+/** Route-level code splitting: Cytoscape/Recharts load only with the pages that use them. */
+function page<K extends string>(loader: () => Promise<Record<K, ComponentType>>, name: K) {
+  return lazy(() => loader().then((m) => ({ default: m[name] })));
+}
 
-const PAGE_ROUTES = [
-  {
-    path: "/overview",
-    title: "Security Overview",
-    description: "Asset inventory, open findings, quantum readiness coverage, and recent agent runs.",
-  },
-  {
-    path: "/assets",
-    title: "Assets",
-    description: "Mail servers, endpoints, dependencies, and authorized scan scopes.",
-  },
-  {
-    path: "/forensics",
-    title: "Packet & TLS Forensics",
-    description: "PCAP ingestion, deterministic protocol/TLS observations, and explicit unknown fields.",
-  },
-  {
-    path: "/findings",
-    title: "Findings",
-    description: "Rule-backed cryptographic findings with evidence locators and recommendations.",
-  },
-  {
-    path: "/quantum",
-    title: "Quantum Posture",
-    description: "5-dimension readiness scores, HNDL exposure horizon, and phased migration roadmap.",
-  },
-  {
-    path: "/graph",
-    title: "GraphRAG Explorer",
-    description: "Bounded Neo4j dependency paths and cited NIST/RFC/CVE evidence.",
-  },
-  {
-    path: "/agents",
-    title: "Agent Orchestration",
-    description: "Live 6-agent LangGraph execution graph and redacted tool call stream.",
-  },
-  {
-    path: "/remediation",
-    title: "Remediation & Approvals",
-    description: "Exact plan_hash inspection, human approval/denial gate, and before/after verification.",
-  },
-  {
-    path: "/mail",
-    title: "Secure Mail Bridge",
-    description: "Local endpoint compose and inbox integration (127.0.0.1:8101/8102); never central plaintext.",
-  },
-  {
-    path: "/keys",
-    title: "Key Directory",
-    description: "Public hybrid PQC bundles, fingerprints, rotation epochs, and revocation state.",
-  },
-  {
-    path: "/policies",
-    title: "Policies",
-    description: "Deny-wins security policies, versioning, and endpoint snapshot enforcement.",
-  },
-  {
-    path: "/reports",
-    title: "Forensic Reports",
-    description: "Immutable assessment snapshots exported as JSON, HTML, and WeasyPrint PDF.",
-  },
-  {
-    path: "/admin",
-    title: "Administration & Audit",
-    description: "Authorized scopes, system readiness, and append-only audit logs.",
-  },
+const OverviewPage = page(() => import("@/pages/OverviewPage"), "OverviewPage");
+const AssetsPage = page(() => import("@/pages/AssetsPage"), "AssetsPage");
+const ForensicsPage = page(() => import("@/pages/ForensicsPage"), "ForensicsPage");
+const FindingsPage = page(() => import("@/pages/FindingsPage"), "FindingsPage");
+const QuantumPage = page(() => import("@/pages/QuantumPage"), "QuantumPage");
+const GraphPage = page(() => import("@/pages/GraphPage"), "GraphPage");
+const KeysPage = page(() => import("@/pages/KeysPage"), "KeysPage");
+const PoliciesPage = page(() => import("@/pages/PoliciesPage"), "PoliciesPage");
+
+/** Pages delivered in later sprints (team-execution-plan.md). */
+const LATER_PAGES = [
+  { path: "/agents", title: "Agent Orchestration", sprint: "Sprint 2", description: "Live 6-agent LangGraph execution graph and redacted tool call stream." },
+  { path: "/remediation", title: "Remediation & Approvals", sprint: "Sprint 2", description: "Exact plan_hash inspection, human approval/denial gate, and before/after verification." },
+  { path: "/mail", title: "Secure Mail Bridge", sprint: "Sprint 2", description: "Local endpoint compose and inbox integration (127.0.0.1:8101/8102); never central plaintext." },
+  { path: "/reports", title: "Forensic Reports", sprint: "Sprint 3", description: "Immutable assessment snapshots exported as JSON, HTML, and WeasyPrint PDF." },
+  { path: "/admin", title: "Administration & Audit", sprint: "Sprint 3", description: "Authorized scopes, system readiness, and append-only audit logs." },
 ];
+
+function NotFound() {
+  return (
+    <section className="space-y-3">
+      <h1 className="text-2xl font-semibold text-white">Page not found</h1>
+      <Link to="/overview" className="text-cyan-300 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400">
+        Go to the overview
+      </Link>
+    </section>
+  );
+}
+
+export function AppRoutes() {
+  return (
+    <Routes>
+      <Route element={<Layout />}>
+        <Route path="/" element={<Navigate to="/overview" replace />} />
+        <Route path="/overview" element={<OverviewPage />} />
+        <Route path="/assets" element={<AssetsPage />} />
+        <Route path="/forensics" element={<ForensicsPage />} />
+        <Route path="/findings" element={<FindingsPage />} />
+        <Route path="/quantum" element={<QuantumPage />} />
+        <Route path="/graph" element={<GraphPage />} />
+        <Route path="/keys" element={<KeysPage />} />
+        <Route path="/policies" element={<PoliciesPage />} />
+        {LATER_PAGES.map((p) => (
+          <Route key={p.path} path={p.path} element={<PlaceholderPage title={p.title} route={p.path} description={`${p.description} (${p.sprint})`} />} />
+        ))}
+        <Route path="*" element={<NotFound />} />
+      </Route>
+    </Routes>
+  );
+}
 
 export function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
-        <Routes>
-          <Route element={<Layout />}>
-            <Route path="/" element={<Navigate to="/overview" replace />} />
-            {PAGE_ROUTES.map((item) => (
-              <Route
-                key={item.path}
-                path={item.path}
-                element={
-                  <PlaceholderPage
-                    title={item.title}
-                    route={item.path}
-                    description={item.description}
-                  />
-                }
-              />
-            ))}
-          </Route>
-        </Routes>
+        <AppRoutes />
       </BrowserRouter>
     </QueryClientProvider>
   );
