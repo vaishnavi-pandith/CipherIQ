@@ -687,7 +687,7 @@ export interface components {
             /** Event Type */
             event_type: string;
             /** Redacted Details */
-            redacted_details?: Record<string, never>;
+            redacted_details?: Record<string, unknown>;
             /** Seq */
             seq: number;
             /** Status */
@@ -706,7 +706,7 @@ export interface components {
              * Status
              * @default queued
              */
-            status: string;
+            status?: string;
             /** Status Url */
             status_url: string;
         };
@@ -730,7 +730,7 @@ export interface components {
         /** AgentRunDetailResponse */
         AgentRunDetailResponse: {
             /** Budget */
-            budget?: Record<string, never>;
+            budget?: Record<string, unknown>;
             /**
              * Created At
              * Format: date-time
@@ -834,7 +834,7 @@ export interface components {
              */
             created_at: string;
             /** Details */
-            details?: Record<string, never>;
+            details?: Record<string, unknown>;
             /**
              * Id
              * Format: uuid
@@ -876,7 +876,7 @@ export interface components {
              * Status
              * @default accepted
              */
-            status: string;
+            status?: string;
             /** Status Url */
             status_url: string;
         };
@@ -916,12 +916,12 @@ export interface components {
              * Role
              * @default analyst
              */
-            role: string;
+            role?: string;
             /**
              * Tenant Slug
              * @default tenant-a
              */
-            tenant_slug: string;
+            tenant_slug?: string;
         };
         /** DevTokenResponse */
         DevTokenResponse: {
@@ -939,7 +939,7 @@ export interface components {
              * Token Type
              * @default bearer
              */
-            token_type: string;
+            token_type?: string;
         };
         /** DimensionScore */
         DimensionScore: {
@@ -962,7 +962,7 @@ export interface components {
              */
             issued_at: string;
             /** Policies */
-            policies?: Record<string, never>[];
+            policies?: Record<string, unknown>[];
             /** Policy Version */
             policy_version: number;
             /** Signature */
@@ -1032,7 +1032,7 @@ export interface components {
         /** GraphEdge */
         GraphEdge: {
             /** Properties */
-            properties?: Record<string, never>;
+            properties?: Record<string, unknown>;
             /** Relationship */
             relationship: string;
             /** Source */
@@ -1047,7 +1047,7 @@ export interface components {
             /** Labels */
             labels?: string[];
             /** Properties */
-            properties?: Record<string, never>;
+            properties?: Record<string, unknown>;
         };
         /** GraphQueryRequest */
         GraphQueryRequest: {
@@ -1055,9 +1055,9 @@ export interface components {
              * Max Depth
              * @default 3
              */
-            max_depth: number;
+            max_depth?: number;
             /** Params */
-            params?: Record<string, never>;
+            params?: Record<string, unknown>;
             /**
              * Template Id
              * @enum {string}
@@ -1079,7 +1079,7 @@ export interface components {
              * Default Max Depth
              * @default 3
              */
-            default_max_depth: number;
+            default_max_depth?: number;
             /** Description */
             description: string;
             /** Path Pattern */
@@ -1118,11 +1118,11 @@ export interface components {
              * Profile
              * @default HYBRID_PQC_V1
              */
-            profile: string;
+            profile?: string;
             /** Proof Of Possession */
             proof_of_possession: string;
             /** Public Bundle */
-            public_bundle: Record<string, never>;
+            public_bundle: Record<string, unknown>;
         };
         /** IdentityPublicBundleResponse */
         IdentityPublicBundleResponse: {
@@ -1145,7 +1145,7 @@ export interface components {
             /** Profile */
             profile: string;
             /** Public Bundle */
-            public_bundle: Record<string, never>;
+            public_bundle: Record<string, unknown>;
             /** Status */
             status: string;
         };
@@ -1165,7 +1165,7 @@ export interface components {
             /** Proof Of Possession */
             proof_of_possession: string;
             /** Public Bundle */
-            public_bundle: Record<string, never>;
+            public_bundle: Record<string, unknown>;
         };
         /** JobAcceptedResponse */
         JobAcceptedResponse: {
@@ -1178,7 +1178,7 @@ export interface components {
              * Status
              * @default queued
              */
-            status: string;
+            status?: string;
             /** Status Url */
             status_url: string;
         };
@@ -1221,14 +1221,14 @@ export interface components {
         /** KnowledgeSearchRequest */
         KnowledgeSearchRequest: {
             /** Filters */
-            filters?: Record<string, never>;
+            filters?: Record<string, unknown>;
             /** Query */
             query: string;
             /**
              * Top K
              * @default 5
              */
-            top_k: number;
+            top_k?: number;
         };
         /** KnowledgeSearchResponse */
         KnowledgeSearchResponse: {
@@ -1339,7 +1339,7 @@ export interface components {
         /** PolicyDraftRequest */
         PolicyDraftRequest: {
             /** Conditions */
-            conditions?: Record<string, never>;
+            conditions?: Record<string, unknown>;
             /** Name */
             name: string;
             /** Subject */
@@ -1348,7 +1348,7 @@ export interface components {
         /** PolicyResponse */
         PolicyResponse: {
             /** Conditions */
-            conditions?: Record<string, never>;
+            conditions?: Record<string, unknown>;
             /**
              * Created At
              * Format: date-time
@@ -1394,7 +1394,7 @@ export interface components {
         /** RemediationPlanResponse */
         RemediationPlanResponse: {
             /** Actions */
-            actions?: Record<string, never>[];
+            actions?: Record<string, unknown>[];
             /** Expected Effects */
             expected_effects?: string[];
             /**
@@ -1424,7 +1424,7 @@ export interface components {
              * Format
              * @default json
              */
-            format: string;
+            format?: string;
             /**
              * Scope Id
              * Format: uuid
@@ -1485,7 +1485,7 @@ export interface components {
              * Profile
              * @default smtp_tls_audit
              */
-            profile: string;
+            profile?: string;
             /**
              * Scope Id
              * Format: uuid
@@ -1524,7 +1524,7 @@ export interface components {
             /** Stream Id */
             stream_id: string;
             /** Tls Fields */
-            tls_fields?: Record<string, never>;
+            tls_fields?: Record<string, unknown>;
             /** Visibility */
             visibility: string;
         };
@@ -1584,9 +1584,9 @@ export interface components {
              */
             action_id: string;
             /** After State */
-            after_state?: Record<string, never>;
+            after_state?: Record<string, unknown>;
             /** Before State */
-            before_state?: Record<string, never>;
+            before_state?: Record<string, unknown>;
             /**
              * Created At
              * Format: date-time

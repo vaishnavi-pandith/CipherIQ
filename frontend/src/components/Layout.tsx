@@ -13,8 +13,16 @@ import {
   ShieldCheck,
   Sliders,
 } from "lucide-react";
+import { useEffect } from "react";
 import { NavLink, Outlet } from "react-router-dom";
-import { DemoRole, DemoTenant, useAuthStore } from "@/stores/authStore";
+import { AuthStatus } from "@/components/AuthStatus";
+import {
+  DEMO_ROLES,
+  DEMO_TENANTS,
+  type DemoRole,
+  type DemoTenant,
+  useAuthStore,
+} from "@/stores/authStore";
 
 const NAV_ITEMS = [
   { to: "/overview", label: "Overview", Icon: LayoutDashboard },
@@ -33,7 +41,11 @@ const NAV_ITEMS = [
 ];
 
 export function Layout() {
-  const { tenant, role, useMocks, setTenant, setRole } = useAuthStore();
+  const { tenant, role, useMocks, setTenant, setRole, ensureToken } = useAuthStore();
+
+  useEffect(() => {
+    void ensureToken();
+  }, [ensureToken]);
 
   return (
     <div className="flex min-h-screen bg-slate-950 text-slate-100">
@@ -85,6 +97,7 @@ export function Layout() {
           </div>
 
           <div className="flex items-center gap-3 text-xs">
+            <AuthStatus />
             <label className="flex items-center gap-1.5 text-slate-300">
               <span>Tenant</span>
               <select
@@ -93,8 +106,11 @@ export function Layout() {
                 onChange={(e) => setTenant(e.target.value as DemoTenant)}
                 className="rounded border border-slate-700 bg-slate-900 px-2 py-1 text-slate-100 focus:outline-none focus:ring-2 focus:ring-cyan-400"
               >
-                <option value="tenant-a">tenant-a</option>
-                <option value="tenant-b">tenant-b</option>
+                {DEMO_TENANTS.map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
+                ))}
               </select>
             </label>
             <label className="flex items-center gap-1.5 text-slate-300">
@@ -105,12 +121,11 @@ export function Layout() {
                 onChange={(e) => setRole(e.target.value as DemoRole)}
                 className="rounded border border-slate-700 bg-slate-900 px-2 py-1 text-slate-100 focus:outline-none focus:ring-2 focus:ring-cyan-400"
               >
-                <option value="analyst">analyst</option>
-                <option value="approver">approver</option>
-                <option value="operator">operator</option>
-                <option value="auditor">auditor</option>
-                <option value="admin">admin</option>
-                <option value="viewer">viewer</option>
+                {DEMO_ROLES.map((r) => (
+                  <option key={r} value={r}>
+                    {r}
+                  </option>
+                ))}
               </select>
             </label>
           </div>
