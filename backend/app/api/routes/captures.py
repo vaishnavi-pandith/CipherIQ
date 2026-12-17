@@ -3,7 +3,7 @@
 from datetime import datetime, timezone
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, File, Form, Header, UploadFile
+from fastapi import APIRouter, Depends, File, Form, Header, Query, UploadFile
 
 from app.auth.rbac import AuthContext, require_roles
 from app.core.errors import AppError
@@ -36,6 +36,19 @@ async def upload_capture(
         status="accepted",
         status_url=f"/api/v1/jobs/{job_id}",
     )
+
+
+@router.get("/captures", response_model=PaginatedResponse[CaptureResponse])
+def list_captures(
+    status: str | None = Query(default=None, max_length=32),
+    scope_id: UUID | None = Query(default=None),
+    limit: int = Query(default=50, ge=1, le=200),
+    cursor: str | None = Query(default=None, max_length=256),
+    _auth: AuthContext = Depends(require_roles("analyst", "auditor", "admin")),
+) -> PaginatedResponse[CaptureResponse]:
+    """Tenant-scoped capture metadata (hash, size, status); never packet payloads."""
+    _ = (status, scope_id, limit, cursor)
+    return PaginatedResponse(items=[], next_cursor=None, total=0)
 
 
 @router.get("/captures/{capture_id}", response_model=CaptureResponse)
@@ -81,6 +94,11 @@ def get_job_status(
 
 @router.get("/assets", response_model=PaginatedResponse[AssetSummary])
 def list_assets(
+    kind: str | None = Query(default=None, max_length=64),
+    criticality: str | None = Query(default=None, max_length=16),
+    limit: int = Query(default=50, ge=1, le=200),
+    cursor: str | None = Query(default=None, max_length=256),
     _auth: AuthContext = Depends(require_roles("viewer", "analyst", "operator", "auditor", "admin")),
 ) -> PaginatedResponse[AssetSummary]:
+    _ = (kind, criticality, limit, cursor)
     return PaginatedResponse(items=[], next_cursor=None, total=0)

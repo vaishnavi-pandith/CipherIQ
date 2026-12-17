@@ -3,14 +3,68 @@
 from fastapi import APIRouter, Depends
 
 from app.auth.rbac import AuthContext, require_roles
+from app.core.errors import AppError
 from app.schemas.graph import (
     GraphQueryRequest,
     GraphQueryResponse,
+    GraphTemplateDescriptor,
     KnowledgeSearchRequest,
     KnowledgeSearchResponse,
 )
 
 router = APIRouter(tags=["graph"])
+
+# Frozen Sprint 1 template catalogue shared by the React /graph explorer and agent tools.
+# Every template is tenant-scoped ($tenant_id injected server-side from the JWT, never from params).
+GRAPH_TEMPLATE_CATALOGUE: list[GraphTemplateDescriptor] = [
+    GraphTemplateDescriptor(
+        template_id="asset_exposure_paths",
+        title="Asset exposure paths",
+        description="Sessions an asset handled, the algorithms negotiated, and linked vulnerabilities/standards.",
+        required_params=["asset_id"],
+        path_pattern="Asset-[:HANDLES]->NetworkSession-[:NEGOTIATES]->CryptoAlgorithm-[:AFFECTED_BY|MIGRATES_TO]->Vulnerability|Standard",
+    ),
+    GraphTemplateDescriptor(
+        template_id="session_crypto_profile",
+        title="Session crypto profile",
+        description="Protocol, TLS version, key exchange, cipher and findings observed for one session.",
+        required_params=["session_id"],
+        path_pattern="NetworkSession-[:NEGOTIATES]->CryptoAlgorithm; NetworkSession<-[:OBSERVED_IN]-Finding",
+        default_max_depth=2,
+    ),
+    GraphTemplateDescriptor(
+        template_id="algorithm_standards",
+        title="Algorithm standards & vulnerabilities",
+        description="Standards (e.g. FIPS 203/204, RFC 8446) and CVEs linked to a canonical algorithm ID.",
+        required_params=["algorithm_id"],
+        path_pattern="CryptoAlgorithm-[:DEFINED_BY|MIGRATES_TO|AFFECTED_BY]->Standard|Vulnerability",
+        default_max_depth=2,
+    ),
+    GraphTemplateDescriptor(
+        template_id="affected_assets_by_algorithm",
+        title="Assets affected by algorithm",
+        description="Assets whose observed sessions negotiated a given canonical algorithm.",
+        required_params=["algorithm_id"],
+        path_pattern="CryptoAlgorithm<-[:NEGOTIATES]-NetworkSession<-[:HANDLES]-Asset",
+        default_max_depth=2,
+    ),
+    GraphTemplateDescriptor(
+        template_id="finding_evidence",
+        title="Finding evidence subgraph",
+        description="A finding with its session, asset, algorithm, and cited standards/recommendations.",
+        required_params=["finding_id"],
+        path_pattern="Finding-[:OBSERVED_IN]->NetworkSession<-[:HANDLES]-Asset; Finding-[:CITES]->Standard",
+    ),
+]
+
+_TEMPLATES_BY_ID = {t.template_id: t for t in GRAPH_TEMPLATE_CATALOGUE}
+
+
+@router.get("/graph/templates", response_model=list[GraphTemplateDescriptor])
+def list_graph_templates(
+    _auth: AuthContext = Depends(require_roles("viewer", "analyst", "operator", "auditor", "admin")),
+) -> list[GraphTemplateDescriptor]:
+    return GRAPH_TEMPLATE_CATALOGUE
 
 
 @router.post("/graph/query", response_model=GraphQueryResponse)
@@ -18,7 +72,20 @@ def query_graph(
     body: GraphQueryRequest,
     _auth: AuthContext = Depends(require_roles("analyst")),
 ) -> GraphQueryResponse:
-    _ = body
+    template = _TEMPLATES_BY_ID[body.template_id]
+    missing = [p for p in template.required_params if p not in body.params]
+    if missing:
+        raise AppError(
+            status_code=422,
+            code="GRAPH_TEMPLATE_PARAMS_MISSING",
+            message=f"Template '{body.template_id}' requires params: {', '.join(missing)}",
+        )
+    if "tenant_id" in body.params:
+        raise AppError(
+            status_code=422,
+            code="GRAPH_TEMPLATE_PARAM_FORBIDDEN",
+            message="tenant_id is derived from the authenticated token and cannot be supplied",
+        )
     return GraphQueryResponse(nodes=[], edges=[], evidence_refs=[])
 
 

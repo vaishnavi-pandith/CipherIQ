@@ -5,13 +5,14 @@ Draft contract v1; implement with FastAPI/Pydantic, generate OpenAPI, and test a
 | Verb/path | Request / response essentials | Role |
 |---|---|---|
 | POST /captures | multipart capture + authorized scope reference → capture_id/job_id | analyst |
+| GET /captures | status/scope filters, cursor → capture metadata (hash, size, status; no payloads) | analyst, auditor, admin |
 | GET /captures/{id} | metadata, hash, status, visibility | analyst |
 | POST /scans | asset IDs, scope ID, approved profile → job_id | analyst |
 | GET /jobs/{id} | stage, progress, error code, resource reference | analyst |
-| GET /assets | filters → assets and pagination | viewer |
-| GET /sessions | capture/asset filters → observations | analyst |
+| GET /assets | kind/criticality filters, cursor → assets and pagination | viewer |
+| GET /sessions | capture_id/asset_id/protocol/visibility filters, cursor → observations (timeline order) | analyst |
 | GET /sessions/{id} | observed fields and evidence locators | analyst |
-| GET /findings | severity/status/asset filters | viewer |
+| GET /findings | severity/status/category/rule_id/asset_id/session_id/capture_id filters, cursor | viewer |
 | GET /findings/{id} | evidence, rule version, status | viewer |
 | GET /risk/posture | dimension scores, coverage, critical overrides | viewer |
 | GET /quantum/readiness | HNDL exposure, dependencies, roadmap | viewer |
@@ -26,13 +27,15 @@ Draft contract v1; implement with FastAPI/Pydantic, generate OpenAPI, and test a
 | POST /verification | action_id or authorized test scope → job_id | operator |
 | GET /verification/{id} | verdict, before/after, evidence | viewer |
 | POST /identities | verified enrollment, public bundle, proof | endpoint/admin |
+| GET /identities | status/email-prefix filters, cursor → public bundles, fingerprints, epochs, status (never private keys) | viewer |
 | GET /keys/{identity} | authenticated active public bundle and trust metadata | scoped endpoint |
 | POST /identities/{id}/rotate | new public bundle, proof, expected version | endpoint/admin |
 | POST /identities/{id}/revoke | key_id, reason, expected version | admin |
 | GET /policies | scoped policies and versions | viewer |
 | POST /policies | versioned draft and conditions | admin |
 | POST /policies/{id}/activate | expected version, approval if required | admin |
-| POST /graph/query | typed template ID and bounded params → nodes/edges/evidence | analyst |
+| GET /graph/templates | → allowlisted template catalogue (ID, required params, path pattern, default depth) | viewer |
+| POST /graph/query | typed template ID (enum) and bounded params → nodes/edges/evidence | analyst |
 | POST /knowledge/search | query and optional approved filters → citations/subgraph | analyst |
 | POST /endpoint/telemetry | authenticated metadata event + dedup ID | endpoint |
 | GET /endpoint/policies | signed/versioned scoped policy snapshot | endpoint |
@@ -40,6 +43,14 @@ Draft contract v1; implement with FastAPI/Pydantic, generate OpenAPI, and test a
 | GET /reports/{id} | status and authorized artifact locator | auditor |
 | GET /audit | redacted paginated records | auditor |
 | WS /ws/agents/{run_id} | authenticated redacted event stream, sequence replay via REST | analyst |
+
+### List filters and pagination (Sprint 1)
+
+Every list endpoint accepts `limit` (1–200, default 50) and an opaque `cursor`, and returns `{items, next_cursor, total}`. Filters are optional and combined with AND. The server always applies tenant scope from the token, never from query parameters. Default sort is stable: findings by `observed_at` desc then `id`; sessions by `observed_at` asc then `id` (timeline order). `GET /findings?capture_id=` resolves through the finding's session.
+
+### GraphRAG template catalogue (Sprint 1)
+
+`template_id` is a closed enum: `asset_exposure_paths(asset_id)`, `session_crypto_profile(session_id)`, `algorithm_standards(algorithm_id)`, `affected_assets_by_algorithm(algorithm_id)`, `finding_evidence(finding_id)`. Missing required params → 422 `GRAPH_TEMPLATE_PARAMS_MISSING`; a client-supplied `tenant_id` param → 422 `GRAPH_TEMPLATE_PARAM_FORBIDDEN`; `max_depth` ≤ 3. See [graphrag](graphrag.md#template-catalogue).
 
 Example requests/responses (synthetic placeholders; actual IDs UUID):
 

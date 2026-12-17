@@ -38,4 +38,18 @@ MATCH (s)-[:NEGOTIATES]->(c:CryptoAlgorithm {canonical_id: $algorithm_id})
 RETURN a.id, s.id, c.canonical_id LIMIT $limit
 ```
 
+## Template catalogue
+
+Frozen for Sprint 1. The source of truth is `GraphTemplateId` in `backend/app/schemas/graph.py` and `GRAPH_TEMPLATE_CATALOGUE` in `backend/app/api/routes/graph.py`, served at `GET /api/v1/graph/templates`. The React `/graph` explorer and agent tools both use only these IDs. `$tenant_id` is always injected server-side.
+
+| template_id | Required params | Path pattern | Default depth |
+|---|---|---|---|
+| `asset_exposure_paths` | `asset_id` | Asset→NetworkSession→CryptoAlgorithm→Vulnerability/Standard | 3 |
+| `session_crypto_profile` | `session_id` | NetworkSession→CryptoAlgorithm; Finding→NetworkSession | 2 |
+| `algorithm_standards` | `algorithm_id` | CryptoAlgorithm→Standard/Vulnerability (e.g. FIPS 203/204, RFC 8446) | 2 |
+| `affected_assets_by_algorithm` | `algorithm_id` | CryptoAlgorithm←NetworkSession←Asset | 2 |
+| `finding_evidence` | `finding_id` | Finding→NetworkSession←Asset; Finding→Standard | 3 |
+
+Adding a template is a contract change: extend the enum and catalogue, re-export `contracts/openapi.json`, and regenerate frontend types.
+
 Tools: `find_affected_assets`, `get_asset_dependencies`, `get_session_crypto_profile`, `find_applicable_standards`, `find_remediation_paths`, `check_recipient_compatibility` (authoritative recheck), `retrieve_security_knowledge`, `get_evidence_subgraph`, `compare_security_snapshots`, `find_related_vulnerabilities`. Return evidence IDs, version/as-of and source citations. UI Cytoscape.js exposure explorer with filters, path highlight, source panel, expansion cap. Evaluate vector-only baseline using same corpus/model, exact ID and multi-hop questions, retrieval recall, path correctness, citation support, latency and token cost. See [evaluation](../testing/evaluation.md).
