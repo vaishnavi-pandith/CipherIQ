@@ -12,6 +12,7 @@ import { sha256Hex } from "@/lib/pcap";
 import { createFixtures } from "./fixtures";
 import { errorResponse, filterBy, json, paginate, type JobRecord, type Query, type Route } from "./http";
 import { createSprint2Mocks } from "./sprint2";
+import { createSprint3Mocks } from "./sprint3";
 
 const READERS = ["viewer", "analyst", "operator", "auditor", "admin"] as const;
 const ANALYST = ["analyst"] as const;
@@ -37,6 +38,7 @@ export function createMockServer(options: { latencyMs?: number; agentStepMs?: nu
   let db = createFixtures();
   let jobs = new Map<string, JobRecord>();
   const sprint2 = createSprint2Mocks({ jobs: () => jobs, agentStepMs: options.agentStepMs ?? 1100 });
+  const sprint3 = createSprint3Mocks();
 
   const routes: Record<string, Route> = {
     "POST /api/v1/auth/dev-token": {
@@ -213,6 +215,9 @@ export function createMockServer(options: { latencyMs?: number; agentStepMs?: nu
     // ---- Agents, remediation, approvals, execution, verification (Sprint 2, Dev 2 routes) ----
     ...sprint2.routes,
 
+    // ---- Reporting, audit logs, health (Sprint 3, Dev 3 routes) ----
+    ...sprint3.routes,
+
     "GET /health/ready": {
       roles: null,
       handle: () => json(200, { status: "ok", version: "mock", details: { mode: "synthetic-mock" } }),
@@ -259,6 +264,7 @@ export function createMockServer(options: { latencyMs?: number; agentStepMs?: nu
       db = createFixtures();
       jobs = new Map();
       sprint2.reset();
+      sprint3.reset();
     },
   };
 }
