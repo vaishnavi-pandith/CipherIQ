@@ -3,11 +3,11 @@ import { AlertTriangle, CheckCircle2, HelpCircle, MinusCircle, XCircle } from "l
 export type VerificationStatus = "verified" | "failed" | "partial" | "unknown" | "not_applicable";
 
 const STATUS_STYLES: Record<VerificationStatus, { label: string; classes: string; Icon: typeof CheckCircle2 }> = {
-  verified: { label: "Verified", classes: "bg-emerald-950/70 text-emerald-300 border-emerald-700/60", Icon: CheckCircle2 },
-  failed: { label: "Failed", classes: "bg-rose-950/70 text-rose-300 border-rose-700/60", Icon: XCircle },
-  partial: { label: "Partial", classes: "bg-amber-950/70 text-amber-300 border-amber-700/60", Icon: AlertTriangle },
-  unknown: { label: "Unknown", classes: "bg-slate-800/80 text-slate-300 border-slate-600/70", Icon: HelpCircle },
-  not_applicable: { label: "Not applicable", classes: "bg-slate-900 text-slate-300 border-slate-700", Icon: MinusCircle },
+  verified: { label: "Verified", classes: "bg-emerald-50 text-emerald-800 border-emerald-200", Icon: CheckCircle2 },
+  failed: { label: "Failed", classes: "bg-rose-50 text-rose-800 border-rose-200", Icon: XCircle },
+  partial: { label: "Partial", classes: "bg-amber-50 text-amber-900 border-amber-200", Icon: AlertTriangle },
+  unknown: { label: "Unknown", classes: "bg-slate-100 text-slate-700 border-slate-300", Icon: HelpCircle },
+  not_applicable: { label: "Not applicable", classes: "bg-slate-50 text-slate-600 border-slate-200", Icon: MinusCircle },
 };
 
 const ALIASES: Record<string, VerificationStatus> = {
@@ -26,7 +26,7 @@ export function toVerificationStatus(value: string | null | undefined): Verifica
 export function StatusBadge({ status, label }: { status: VerificationStatus; label?: string }) {
   const { label: defaultLabel, classes, Icon } = STATUS_STYLES[status];
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ${classes}`}>
+    <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${classes}`}>
       <Icon className="h-3.5 w-3.5" aria-hidden="true" />
       <span>{label ?? defaultLabel}</span>
     </span>

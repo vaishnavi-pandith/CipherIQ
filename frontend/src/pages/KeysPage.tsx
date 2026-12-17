@@ -18,7 +18,7 @@ import { formatDateTime, humanize } from "@/lib/format";
 type Identity = Schemas["IdentityPublicBundleResponse"];
 
 const inputClass =
-  "rounded-md border border-slate-700 bg-slate-900 px-2 py-1.5 text-sm text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400";
+  "rounded-xl border border-[#CBD8EC] bg-[#F8FAFF] px-3 py-1.5 text-sm text-[#0B1A33] focus-visible:border-[#0A66FF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A66FF]/30";
 
 export function KeyStatusBadge({ status }: { status: string }) {
   if (status === "active") return <StatusBadge status="verified" label="Active" />;
@@ -51,7 +51,7 @@ export function KeysPage() {
         <CardContent className="space-y-4">
           <div className="flex flex-wrap gap-4">
             <div className="flex flex-col gap-1">
-              <label htmlFor={statusId} className="text-xs font-medium text-slate-300">Status</label>
+              <label htmlFor={statusId} className="text-xs font-semibold text-[#475569]">Status</label>
               <select id={statusId} value={status} onChange={(e) => setStatus(e.target.value)} className={inputClass}>
                 <option value="">All</option>
                 <option value="active">Active</option>
@@ -59,7 +59,7 @@ export function KeysPage() {
               </select>
             </div>
             <div className="flex flex-col gap-1">
-              <label htmlFor={emailId} className="text-xs font-medium text-slate-300">Email starts with</label>
+              <label htmlFor={emailId} className="text-xs font-semibold text-[#475569]">Email starts with</label>
               <input id={emailId} value={email} onChange={(e) => setEmail(e.target.value)} className={inputClass} placeholder="alice@" />
             </div>
           </div>
@@ -106,7 +106,7 @@ export function KeysPage() {
           <div className="space-y-4 text-sm">
             <div className="flex flex-wrap items-center gap-2">
               <KeyStatusBadge status={open.status} />
-              <span className="text-slate-400">epoch {open.key_epoch} · enrolled {formatDateTime(open.created_at)}</span>
+              <span className="text-[#64748B]">epoch {open.key_epoch} · enrolled {formatDateTime(open.created_at)}</span>
             </div>
             <KeyValueList data={open.public_bundle} />
           </div>
@@ -141,7 +141,7 @@ function RecipientLookup() {
           }}
         >
           <div className="flex flex-col gap-1">
-            <label htmlFor={inputId} className="text-xs font-medium text-slate-300">Recipient email</label>
+            <label htmlFor={inputId} className="text-xs font-semibold text-[#475569]">Recipient email</label>
             <input id={inputId} type="email" value={value} onChange={(e) => setValue(e.target.value)} className={`${inputClass} w-72`} placeholder="bob@lab.cipheriq.test" />
           </div>
           <Button type="submit" variant="secondary" disabled={!value.trim()}>
@@ -149,25 +149,25 @@ function RecipientLookup() {
           </Button>
         </form>
         <div aria-live="polite">
-          {lookup.isFetching && <p className="text-sm text-slate-400">Resolving…</p>}
+          {lookup.isFetching && <p className="text-sm text-[#64748B]">Resolving…</p>}
           {lookup.data && (
             <div className="flex flex-wrap items-center gap-3 text-sm">
               <KeyStatusBadge status={lookup.data.status} />
-              <span className="text-slate-200">{lookup.data.email}</span>
+              <span className="font-medium text-[#0B1A33]">{lookup.data.email}</span>
               <HashText value={lookup.data.fingerprint} chars={18} label="fingerprint" />
-              <span className="text-slate-400">epoch {lookup.data.key_epoch}</span>
+              <span className="text-[#64748B]">epoch {lookup.data.key_epoch}</span>
             </div>
           )}
           {err?.isNotFound && (
-            <div role="alert" className="flex items-start gap-2 rounded-md border border-amber-800/60 bg-amber-950/40 p-3 text-sm text-amber-100">
-              <PauseCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <div role="alert" className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-sm text-amber-950">
+              <PauseCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
               <span>
                 No active key for <strong>{submitted}</strong> (revoked or never enrolled). Mail that requires PQC to this recipient is <strong>held</strong>. It is never silently downgraded.
               </span>
             </div>
           )}
           {err && !err.isNotFound && (
-            <p role="alert" className="text-sm text-rose-300">
+            <p role="alert" className="text-sm font-medium text-rose-700">
               Lookup failed ({err.code}): {err.message}
             </p>
           )}

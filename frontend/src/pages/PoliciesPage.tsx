@@ -37,7 +37,7 @@ export function PoliciesPage() {
                   <PolicyStatusBadge status={p.status} />
                 </CardHeader>
                 <CardContent>
-                  <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">Conditions</h3>
+                  <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-[#64748B]">Conditions</h3>
                   <KeyValueList data={p.conditions ?? {}} />
                 </CardContent>
               </Card>

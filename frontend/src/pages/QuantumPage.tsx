@@ -41,11 +41,11 @@ function DimensionTick(props: { x?: number | string; y?: number | string; payloa
   const row = rows.find((r) => r.label === payload?.value);
   return (
     <g transform={`translate(${x},${y})`}>
-      <text x={-8} y={-2} textAnchor="end" fill="#e2e8f0" fontSize={12}>
+      <text x={-8} y={-2} textAnchor="end" fill="#0B1A33" fontSize={12} fontWeight={600}>
         {payload?.value}
       </text>
       {row?.unknown && (
-        <text x={-8} y={12} textAnchor="end" fill="#cbd5e1" fontSize={11}>
+        <text x={-8} y={12} textAnchor="end" fill="#64748B" fontSize={11}>
           Unknown: no observed checks
         </text>
       )}
@@ -75,12 +75,12 @@ export function QuantumPage() {
       <Card>
         <CardHeader>
           <div className="flex items-center gap-2">
-            <Info className="h-4 w-4 text-slate-400" aria-hidden="true" />
+            <Info className="h-4 w-4 text-[#0A66FF]" aria-hidden="true" />
             <CardTitle>Assumptions & residual risk</CardTitle>
           </div>
         </CardHeader>
         <CardContent>
-          <ul className="list-disc space-y-1.5 pl-5 text-sm text-slate-300">
+          <ul className="list-disc space-y-1.5 pl-5 text-sm text-[#334155]">
             <li>Modern TLS is not post-quantum: TLS 1.3 with X25519 passes transport checks but remains classical key establishment.</li>
             <li>Classical key exchange is an exposure indicator for harvest-now-decrypt-later, not evidence that interception occurred.</li>
             <li>Applying message-level PQC improves content protection but does not close an open classical-transport finding; they are verified independently.</li>
@@ -104,9 +104,9 @@ function PosturePanel({ posture }: { posture: Schemas["RiskPostureResponse"] }) 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <Card>
           <CardContent className="space-y-2">
-            <div className="text-xs uppercase tracking-wide text-slate-400">Overall status</div>
+            <div className="text-xs font-bold uppercase tracking-wider text-[#64748B]">Overall status</div>
             <StatusBadge status={toVerificationStatus(posture.overall_status)} label={humanize(posture.overall_status)} />
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-[#64748B]">
               {unknownCount > 0
                 ? `No definitive aggregate score: ${unknownCount} of ${rows.length} dimensions have no observed checks.`
                 : "All dimensions have observed checks."}
@@ -115,16 +115,16 @@ function PosturePanel({ posture }: { posture: Schemas["RiskPostureResponse"] }) 
         </Card>
         <Card>
           <CardContent className="space-y-2">
-            <div className="text-xs uppercase tracking-wide text-slate-400">Evidence coverage</div>
-            <div className="text-2xl font-semibold text-white">{formatPercent(posture.coverage_ratio)}</div>
-            <p className="text-xs text-slate-400">Observed weight ÷ applicable weight across all checks.</p>
+            <div className="text-xs font-bold uppercase tracking-wider text-[#64748B]">Evidence coverage</div>
+            <div className="text-3xl font-bold tracking-tight tabular-nums text-[#0B1A33]">{formatPercent(posture.coverage_ratio)}</div>
+            <p className="text-xs text-[#64748B]">Observed weight ÷ applicable weight across all checks.</p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="space-y-2">
-            <div className="text-xs uppercase tracking-wide text-slate-400">Assessed</div>
-            <div className="text-sm text-slate-100">{formatDateTime(posture.assessed_at)}</div>
-            <p className="font-mono text-xs text-slate-400">
+            <div className="text-xs font-bold uppercase tracking-wider text-[#64748B]">Assessed</div>
+            <div className="text-sm font-semibold text-[#0B1A33]">{formatDateTime(posture.assessed_at)}</div>
+            <p className="font-mono text-xs text-[#64748B]">
               <UnknownField value={posture.assessment_id} reason="No persisted assessment yet" />
             </p>
           </CardContent>
@@ -132,14 +132,14 @@ function PosturePanel({ posture }: { posture: Schemas["RiskPostureResponse"] }) 
       </div>
 
       {overrides.length > 0 && (
-        <div role="alert" className="flex items-start gap-3 rounded-md border border-rose-700/70 bg-rose-950/50 p-4 text-sm text-rose-100">
-          <AlertOctagon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+        <div role="alert" className="flex items-start gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-950">
+          <AlertOctagon className="mt-0.5 h-4 w-4 shrink-0 text-rose-700" aria-hidden="true" />
           <div>
-            <div className="font-semibold">Critical policy override</div>
+            <div className="font-bold">Critical policy override</div>
             <p className="mt-1">
               These violations override any high dimension score:{" "}
               {overrides.map((o) => (
-                <span key={o} className="mr-1 rounded bg-rose-900/70 px-1.5 py-0.5 font-mono text-xs">
+                <span key={o} className="mr-1 rounded-md border border-rose-200 bg-white px-2 py-0.5 font-mono text-xs font-semibold text-rose-800">
                   {o}
                 </span>
               ))}
@@ -161,17 +161,24 @@ function PosturePanel({ posture }: { posture: Schemas["RiskPostureResponse"] }) 
             <div className="h-72 w-full" aria-hidden="true">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart layout="vertical" data={rows} margin={{ left: 16, right: 24, top: 8, bottom: 8 }} barGap={2} accessibilityLayer={false}>
-                  <CartesianGrid stroke="#1e293b" horizontal={false} />
-                  <XAxis type="number" domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} stroke="#94a3b8" fontSize={12} />
+                  <CartesianGrid stroke="#E2EBF8" horizontal={false} />
+                  <XAxis type="number" domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} stroke="#64748B" fontSize={12} />
                   <YAxis type="category" dataKey="label" width={210} tick={(t) => <DimensionTick {...t} rows={rows} />} interval={0} />
                   <Tooltip
-                    cursor={{ fill: "rgba(148,163,184,0.08)" }}
-                    contentStyle={{ background: "#0f172a", border: "1px solid #334155", fontSize: 12 }}
+                    cursor={{ fill: "rgba(10,102,255,0.06)" }}
+                    contentStyle={{
+                      background: "#FFFFFF",
+                      border: "1px solid #E2EBF8",
+                      borderRadius: 12,
+                      boxShadow: "0 8px 24px rgba(11,26,51,0.08)",
+                      color: "#0B1A33",
+                      fontSize: 12,
+                    }}
                     formatter={(value, name) => (value === null || value === undefined ? ["Unknown", name] : [value, name])}
                   />
-                  <Legend wrapperStyle={{ fontSize: 12 }} />
-                  <Bar dataKey="score" name="Score" fill="#22d3ee" radius={[0, 3, 3, 0]} />
-                  <Bar dataKey="coveragePct" name="Coverage %" fill="#64748b" radius={[0, 3, 3, 0]} />
+                  <Legend wrapperStyle={{ fontSize: 12, color: "#0B1A33" }} />
+                  <Bar dataKey="score" name="Score" fill="#0A66FF" radius={[0, 4, 4, 0]} />
+                  <Bar dataKey="coveragePct" name="Coverage %" fill="#4CC9FF" radius={[0, 4, 4, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -191,7 +198,7 @@ function PosturePanel({ posture }: { posture: Schemas["RiskPostureResponse"] }) 
             <TableBody>
               {dimensions.map((d) => (
                 <TableRow key={d.dimension}>
-                  <TableCell className="font-medium">{dimensionLabel(d.dimension)}</TableCell>
+                  <TableCell className="font-semibold">{dimensionLabel(d.dimension)}</TableCell>
                   <TableCell>
                     <StatusBadge status={toVerificationStatus(d.status)} />
                   </TableCell>
@@ -199,7 +206,7 @@ function PosturePanel({ posture }: { posture: Schemas["RiskPostureResponse"] }) 
                     <UnknownField value={d.score} reason="No observed checks" render={(v) => `${v} / 100`} />
                   </TableCell>
                   <TableCell>{formatPercent(d.coverage_ratio)}</TableCell>
-                  <TableCell className="text-xs text-slate-300">
+                  <TableCell className="text-xs text-[#475569]">
                     {(d.unknown_fields ?? []).length ? (d.unknown_fields ?? []).join(", ") : "—"}
                   </TableCell>
                 </TableRow>
@@ -241,15 +248,15 @@ function ReadinessPanel({ readiness }: { readiness: Schemas["QuantumReadinessRes
         </CardHeader>
         <CardContent className="space-y-4 text-sm">
           <div>
-            <span className="text-slate-400">Confidentiality horizon: </span>
+            <span className="font-medium text-[#64748B]">Confidentiality horizon: </span>
             <UnknownField value={readiness.confidentiality_horizon_years} reason="No asset lifetime recorded" render={(v) => `${v} years`} />
           </div>
           <div>
-            <h3 className="mb-1 font-semibold text-slate-100">Classical dependencies</h3>
+            <h3 className="mb-1 font-semibold text-[#0B1A33]">Classical dependencies</h3>
             {deps.length === 0 ? (
-              <p className="text-slate-400">No classical dependencies recorded.</p>
+              <p className="text-[#64748B]">No classical dependencies recorded.</p>
             ) : (
-              <ul className="list-disc space-y-1 pl-5 text-slate-300">
+              <ul className="list-disc space-y-1 pl-5 text-[#334155]">
                 {deps.map((d) => (
                   <li key={d}>{d}</li>
                 ))}
@@ -268,20 +275,20 @@ function ReadinessPanel({ readiness }: { readiness: Schemas["QuantumReadinessRes
         </CardHeader>
         <CardContent>
           {roadmap.length === 0 ? (
-            <p className="text-sm text-slate-400">No roadmap yet: it is generated once findings exist.</p>
+            <p className="text-sm text-[#64748B]">No roadmap yet: it is generated once findings exist.</p>
           ) : (
             <ol className="space-y-3">
               {roadmap.map((phase) => (
-                <li key={phase.phase} className="rounded-md border border-slate-800 p-3">
+                <li key={phase.phase} className="rounded-xl border border-[#E2EBF8] bg-[#F8FAFF] p-3.5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-xs text-slate-200">{phase.phase}</span>
-                    <span className="text-sm font-medium text-slate-100">{phase.title}</span>
-                    <span className="text-xs uppercase tracking-wide text-slate-400">· {phase.priority}</span>
+                    <span className="rounded-md bg-[#0A66FF]/10 px-2 py-0.5 font-mono text-xs font-semibold text-[#0A66FF]">{phase.phase}</span>
+                    <span className="text-sm font-semibold text-[#0B1A33]">{phase.title}</span>
+                    <span className="text-xs font-medium uppercase tracking-wide text-[#64748B]">· {phase.priority}</span>
                   </div>
                   {(phase.target_controls ?? []).length > 0 && (
                     <div className="mt-2 flex flex-wrap gap-1.5">
                       {(phase.target_controls ?? []).map((c) => (
-                        <span key={c} className="rounded border border-slate-700 px-1.5 py-0.5 font-mono text-xs text-slate-300">
+                        <span key={c} className="rounded-full border border-[#CBD8EC] bg-white px-2.5 py-0.5 font-mono text-xs text-[#334155]">
                           {c}
                         </span>
                       ))}

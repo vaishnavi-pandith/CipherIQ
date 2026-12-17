@@ -13,15 +13,17 @@ export const EMPTY_GRAPH: GraphState = { nodes: [], edges: [], evidenceRefs: [] 
 
 /** Visual encoding: colour AND shape per label, so node type is never conveyed by colour alone. */
 export const LABEL_STYLES: Record<string, { color: string; shape: string; legend: string }> = {
-  Asset: { color: "#22d3ee", shape: "round-rectangle", legend: "Rounded rectangle" },
-  NetworkSession: { color: "#a78bfa", shape: "ellipse", legend: "Circle" },
-  CryptoAlgorithm: { color: "#fbbf24", shape: "diamond", legend: "Diamond" },
-  Standard: { color: "#34d399", shape: "rectangle", legend: "Square" },
-  Vulnerability: { color: "#fb7185", shape: "triangle", legend: "Triangle" },
-  Finding: { color: "#fb923c", shape: "hexagon", legend: "Hexagon" },
+  Asset: { color: "#0A66FF", shape: "round-rectangle", legend: "Rounded rectangle" },
+  NetworkSession: { color: "#6366F1", shape: "ellipse", legend: "Circle" },
+  CryptoAlgorithm: { color: "#D97706", shape: "diamond", legend: "Diamond" },
+  Standard: { color: "#059669", shape: "rectangle", legend: "Square" },
+  Vulnerability: { color: "#E11D48", shape: "triangle", legend: "Triangle" },
+  Threat: { color: "#BE123C", shape: "triangle", legend: "Triangle" },
+  Remediation: { color: "#0284C7", shape: "rectangle", legend: "Square" },
+  Finding: { color: "#EA580C", shape: "hexagon", legend: "Hexagon" },
 };
 
-export const DEFAULT_STYLE = { color: "#94a3b8", shape: "ellipse", legend: "Circle" };
+export const DEFAULT_STYLE = { color: "#64748B", shape: "ellipse", legend: "Circle" };
 
 export function primaryLabel(node: GraphNode): string {
   return node.labels?.[0] ?? "Node";

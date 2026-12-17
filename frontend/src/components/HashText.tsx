@@ -15,7 +15,7 @@ export function HashText({ value, chars = 12, label = "hash" }: { value: string;
     }
   };
   return (
-    <span className="inline-flex items-center gap-1 font-mono text-xs text-cyan-200">
+    <span className="inline-flex items-center gap-1 rounded-md bg-[#EEF4FF] px-2 py-0.5 font-mono text-xs font-medium text-[#0A66FF]">
       <span title={value}>
         {shortHash(value, chars)}
         <span className="sr-only"> (full {label}: {value})</span>
@@ -24,7 +24,7 @@ export function HashText({ value, chars = 12, label = "hash" }: { value: string;
         type="button"
         onClick={() => void copy()}
         aria-label={`Copy ${label}`}
-        className="rounded p-0.5 text-slate-400 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+        className="rounded p-0.5 text-[#64748B] transition hover:text-[#0A66FF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A66FF]"
       >
         {copied ? <Check className="h-3 w-3" aria-hidden="true" /> : <Copy className="h-3 w-3" aria-hidden="true" />}
       </button>

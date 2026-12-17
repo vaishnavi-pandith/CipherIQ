@@ -46,33 +46,34 @@ export function CytoscapeGraph({ graph, selectedId, onSelect }: CytoscapeGraphPr
             "background-color": "data(color)",
             shape: "data(shape)" as never,
             label: "data(label)",
-            color: "#e2e8f0",
+            color: "#0B1A33",
             "font-size": 10,
+            "font-weight": 600,
             "text-valign": "bottom",
             "text-margin-y": 6,
             "text-wrap": "wrap",
             "text-max-width": "140px",
-            width: 28,
-            height: 28,
-            "border-width": 2,
-            "border-color": "#0f172a",
+            width: 30,
+            height: 30,
+            "border-width": 2.5,
+            "border-color": "#FFFFFF",
           },
         },
-        { selector: "node:selected", style: { "border-color": "#f8fafc", "border-width": 4 } },
+        { selector: "node:selected", style: { "border-color": "#0A66FF", "border-width": 4 } },
         {
           selector: "edge",
           style: {
             width: 1.5,
-            "line-color": "#475569",
-            "target-arrow-color": "#475569",
+            "line-color": "#94A3B8",
+            "target-arrow-color": "#94A3B8",
             "target-arrow-shape": "triangle",
             "curve-style": "bezier",
             label: "data(label)",
             "font-size": 8,
-            color: "#94a3b8",
+            color: "#475569",
             "text-rotation": "autorotate",
-            "text-background-color": "#020617",
-            "text-background-opacity": 0.8,
+            "text-background-color": "#FFFFFF",
+            "text-background-opacity": 0.92,
             "text-background-padding": "2px",
           },
         },
@@ -108,5 +109,5 @@ export function CytoscapeGraph({ graph, selectedId, onSelect }: CytoscapeGraphPr
     if (selectedId) cy.getElementById(selectedId).select();
   }, [selectedId, graph]);
 
-  return <div ref={containerRef} className="h-[28rem] w-full rounded-md border border-slate-800 bg-slate-950" />;
+  return <div ref={containerRef} className="bg-graph-grid h-[28rem] w-full rounded-xl border border-[#E2EBF8]" />;
 }

@@ -36,7 +36,7 @@ const ALGORITHM_SUGGESTIONS = ["X25519", "secp256r1", "ML-KEM-768", "ML-DSA-65",
 const DEFAULT_KNOWLEDGE_QUERY = "ML-KEM FIPS 203 migration from classical X25519 key exchange";
 
 const inputClass =
-  "w-full rounded-md border border-slate-700 bg-slate-900 px-2 py-1.5 text-sm text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400";
+  "w-full rounded-xl border border-[#CBD8EC] bg-[#F8FAFF] px-3 py-1.5 text-sm text-[#0B1A33] focus-visible:border-[#0A66FF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A66FF]/30";
 
 export function GraphPage() {
   const location = useLocation();
@@ -197,15 +197,15 @@ export function GraphPage() {
             )}
           </QueryState>
           {template && (
-            <p className="mt-3 font-mono text-xs text-slate-400">Path: {template.path_pattern}</p>
+            <p className="mt-3 font-mono text-xs text-[#64748B]">Path: {template.path_pattern}</p>
           )}
           {queryError && (
-            <p role="alert" className="mt-3 text-sm text-rose-300">
+            <p role="alert" className="mt-3 text-sm font-medium text-rose-700">
               Query failed ({queryError.code}): {queryError.message}
               {queryError.requestId ? ` · request_id ${queryError.requestId}` : ""}
             </p>
           )}
-          <p aria-live="polite" className="mt-2 text-sm text-slate-300">
+          <p aria-live="polite" className="mt-2 text-sm font-medium text-[#475569]">
             {notice}
           </p>
         </CardContent>
@@ -256,14 +256,14 @@ export function GraphPage() {
               {selected ? (
                 <div className="space-y-3">
                   <div>
-                    <div className="text-sm font-semibold text-white">{nodeName(selected)}</div>
-                    <div className="text-xs text-slate-400">{(selected.labels ?? []).join(", ")}</div>
+                    <div className="text-sm font-bold text-[#0B1A33]">{nodeName(selected)}</div>
+                    <div className="text-xs font-medium text-[#64748B]">{(selected.labels ?? []).join(", ")}</div>
                   </div>
                   <KeyValueList data={selected.properties ?? {}} />
-                  {!expansion && <p className="text-xs text-slate-400">This node type has no expansion template.</p>}
+                  {!expansion && <p className="text-xs text-[#64748B]">This node type has no expansion template.</p>}
                 </div>
               ) : (
-                <p className="text-sm text-slate-400">No node selected.</p>
+                <p className="text-sm text-[#64748B]">No node selected.</p>
               )}
             </CardContent>
           </Card>
@@ -274,11 +274,11 @@ export function GraphPage() {
             </CardHeader>
             <CardContent>
               {graph.evidenceRefs.length === 0 ? (
-                <p className="text-sm text-slate-400">Run a query to collect evidence references.</p>
+                <p className="text-sm text-[#64748B]">Run a query to collect evidence references.</p>
               ) : (
                 <ul className="space-y-1">
                   {graph.evidenceRefs.map((ref) => (
-                    <li key={ref} className="break-all font-mono text-xs text-slate-300">
+                    <li key={ref} className="break-all font-mono text-xs text-[#334155]">
                       {ref}
                     </li>
                   ))}
@@ -292,7 +292,7 @@ export function GraphPage() {
       <Card>
         <CardHeader>
           <div className="flex items-center gap-2">
-            <BookOpen className="h-4 w-4 text-slate-400" aria-hidden="true" />
+            <BookOpen className="h-4 w-4 text-[#0A66FF]" aria-hidden="true" />
             <CardTitle>Cited sources</CardTitle>
           </div>
         </CardHeader>
@@ -317,16 +317,16 @@ export function GraphPage() {
             {(res) => (
               <ol className="space-y-3">
                 {(res.citations ?? []).map((c) => (
-                  <li key={`${c.doc_id}-${c.section ?? ""}`} className="rounded-md border border-slate-800 p-3">
+                  <li key={`${c.doc_id}-${c.section ?? ""}`} className="rounded-xl border border-[#E2EBF8] bg-[#F8FAFF] p-3.5">
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <span className="text-sm font-medium text-slate-100">{c.title}</span>
-                      <span className="text-xs text-slate-400">relevance {c.score.toFixed(2)}</span>
+                      <span className="text-sm font-semibold text-[#0B1A33]">{c.title}</span>
+                      <span className="text-xs font-medium text-[#0A66FF]">relevance {c.score.toFixed(2)}</span>
                     </div>
-                    <div className="text-xs text-slate-400">
+                    <div className="text-xs font-medium text-[#64748B]">
                       {c.doc_id}
                       {c.section ? ` · ${c.section}` : ""}
                     </div>
-                    <p className="mt-1 text-sm text-slate-300">{c.excerpt}</p>
+                    <p className="mt-1.5 text-sm leading-relaxed text-[#334155]">{c.excerpt}</p>
                   </li>
                 ))}
               </ol>
@@ -342,7 +342,7 @@ function LabeledField({ label, className, children }: { label: string; className
   const id = useId();
   return (
     <div className={`flex min-w-[12rem] flex-col gap-1 ${className ?? ""}`}>
-      <label htmlFor={id} className="text-xs font-medium text-slate-300">
+      <label htmlFor={id} className="text-xs font-semibold text-[#475569]">
         {label}
       </label>
       {children(id)}
@@ -415,7 +415,7 @@ function ParamInput({ name, value, onChange }: { name: string; value: string; on
 
 function Legend() {
   return (
-    <ul aria-label="Node legend" className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-300">
+    <ul aria-label="Node legend" className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs font-medium text-[#475569]">
       {Object.entries(LABEL_STYLES).map(([label, style]) => (
         <li key={label} className="inline-flex items-center gap-1.5">
           <span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-sm" style={{ background: style.color }} />
@@ -427,7 +427,7 @@ function Legend() {
 }
 
 function NodesTable({ graph, selectedId, onSelect }: { graph: GraphState; selectedId: string | null; onSelect: (id: string) => void }) {
-  if (graph.nodes.length === 0) return <p className="text-sm text-slate-400">No nodes yet. Run a query.</p>;
+  if (graph.nodes.length === 0) return <p className="text-sm text-[#64748B]">No nodes yet. Run a query.</p>;
   return (
     <Table>
       <TableHeader>
@@ -444,15 +444,15 @@ function NodesTable({ graph, selectedId, onSelect }: { graph: GraphState; select
         {graph.nodes.map((n) => {
           const style = LABEL_STYLES[primaryLabel(n)] ?? DEFAULT_STYLE;
           return (
-            <TableRow key={n.id} className={selectedId === n.id ? "bg-cyan-950/40" : undefined}>
-              <TableCell>{nodeName(n)}</TableCell>
+            <TableRow key={n.id} className={selectedId === n.id ? "bg-[#EEF4FF]" : undefined}>
+              <TableCell className="font-medium">{nodeName(n)}</TableCell>
               <TableCell>
                 <span className="inline-flex items-center gap-1.5">
                   <span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-sm" style={{ background: style.color }} />
                   {primaryLabel(n)}
                 </span>
               </TableCell>
-              <TableCell className="break-all font-mono text-xs text-slate-400">{n.id}</TableCell>
+              <TableCell className="break-all font-mono text-xs text-[#64748B]">{n.id}</TableCell>
               <TableCell>
                 <Button size="sm" variant="secondary" onClick={() => onSelect(n.id)} aria-pressed={selectedId === n.id} aria-label={`Select ${nodeName(n)}`}>
                   Select
@@ -467,7 +467,7 @@ function NodesTable({ graph, selectedId, onSelect }: { graph: GraphState; select
 }
 
 function EdgesTable({ graph }: { graph: GraphState }) {
-  if (graph.edges.length === 0) return <p className="text-sm text-slate-400">No edges yet.</p>;
+  if (graph.edges.length === 0) return <p className="text-sm text-[#64748B]">No edges yet.</p>;
   const names = new Map(graph.nodes.map((n) => [n.id, nodeName(n)]));
   return (
     <Table>

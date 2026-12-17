@@ -39,20 +39,20 @@ const TLS_FIELD_ORDER = [
 export function VisibilityBadge({ visibility }: { visibility: string }) {
   if (visibility === "full") {
     return (
-      <span className="inline-flex items-center gap-1 text-xs text-emerald-300">
+      <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
         <Eye className="h-3.5 w-3.5" aria-hidden="true" /> Full visibility
       </span>
     );
   }
   if (visibility === "partial") {
     return (
-      <span className="inline-flex items-center gap-1 text-xs text-amber-300">
+      <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-800">
         <EyeOff className="h-3.5 w-3.5" aria-hidden="true" /> Partial visibility
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 text-xs text-slate-300">
+    <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600">
       <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" /> Visibility unknown
     </span>
   );
@@ -151,7 +151,7 @@ function UploadCard({ onIngested }: { onIngested: (captureId: string) => void })
       <CardContent className="space-y-4">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div className="space-y-1.5">
-            <label htmlFor={fileInputId} className="text-xs font-medium text-slate-300">
+            <label htmlFor={fileInputId} className="text-xs font-semibold text-[#475569]">
               Capture file
             </label>
             <input
@@ -161,21 +161,21 @@ function UploadCard({ onIngested }: { onIngested: (captureId: string) => void })
               accept={CAPTURE_EXTENSIONS.join(",")}
               onChange={(e) => void onFileChange(e)}
               aria-describedby={checkError ? `${fileInputId}-error` : undefined}
-              className="block w-full text-sm text-slate-300 file:mr-3 file:rounded-md file:border-0 file:bg-slate-800 file:px-3 file:py-1.5 file:text-sm file:text-slate-100 hover:file:bg-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+              className="block w-full text-sm text-[#475569] file:mr-3 file:rounded-full file:border file:border-[#CBD8EC] file:bg-[#EEF4FF] file:px-3.5 file:py-1.5 file:text-xs file:font-semibold file:text-[#0A66FF] hover:file:bg-[#DCE7FA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A66FF]"
             />
             {checkError && (
-              <p id={`${fileInputId}-error`} role="alert" className="text-xs text-rose-300">
+              <p id={`${fileInputId}-error`} role="alert" className="text-xs font-medium text-rose-700">
                 {checkError}
               </p>
             )}
             {file && (
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-[#64748B]">
                 {file.name} · {formatBytes(file.size)} · signature OK
               </p>
             )}
           </div>
           <div className="space-y-1.5">
-            <label htmlFor={scopeInputId} className="text-xs font-medium text-slate-300">
+            <label htmlFor={scopeInputId} className="text-xs font-semibold text-[#475569]">
               Authorized scope ID
             </label>
             <input
@@ -186,9 +186,9 @@ function UploadCard({ onIngested }: { onIngested: (captureId: string) => void })
               placeholder="00000000-0000-0000-0000-000000000000"
               aria-invalid={scopeId !== "" && !scopeValid}
               aria-describedby={`${scopeInputId}-help`}
-              className="w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-1.5 font-mono text-xs text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 read-only:opacity-70"
+              className="w-full rounded-xl border border-[#CBD8EC] bg-[#F8FAFF] px-3 py-1.5 font-mono text-xs text-[#0B1A33] focus-visible:border-[#0A66FF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A66FF]/30 read-only:opacity-75"
             />
-            <p id={`${scopeInputId}-help`} className="text-xs text-slate-400">
+            <p id={`${scopeInputId}-help`} className="text-xs text-[#64748B]">
               {USE_MOCKS
                 ? "Synthetic lab scope (mock mode)."
                 : "Captures must belong to a registered, authorized scope. Set VITE_LAB_SCOPE_ID or paste the scope UUID."}
@@ -202,7 +202,7 @@ function UploadCard({ onIngested }: { onIngested: (captureId: string) => void })
             {upload.isPending ? "Uploading…" : "Upload & ingest"}
           </Button>
           {uploadError && (
-            <span role="alert" className="text-sm text-rose-300">
+            <span role="alert" className="text-sm font-medium text-rose-700">
               Upload failed ({uploadError.code}): {uploadError.message}
               {uploadError.requestId ? ` · request_id ${uploadError.requestId}` : ""}
             </span>
@@ -210,13 +210,13 @@ function UploadCard({ onIngested }: { onIngested: (captureId: string) => void })
         </div>
 
         {upload.data && (
-          <div className="space-y-3 rounded-md border border-slate-800 bg-slate-950/60 p-3 text-sm">
+          <div className="space-y-3 rounded-xl border border-[#E2EBF8] bg-[#F8FAFF] p-3.5 text-sm">
             <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-              <span className="text-slate-400">
+              <span className="text-[#475569]">
                 Server SHA-256: <HashText value={upload.data.sha256} label="server SHA-256" />
               </span>
               {localHash && (
-                <span className="text-slate-400">
+                <span className="text-[#475569]">
                   Local SHA-256: <HashText value={localHash} label="local SHA-256" />
                 </span>
               )}
@@ -235,7 +235,7 @@ function JobProgress({ job, isError, error }: { job?: Schemas["JobStatusResponse
   if (isError) {
     const err = error instanceof ApiError ? error : null;
     return (
-      <p role="alert" className="text-rose-300">
+      <p role="alert" className="font-medium text-rose-700">
         Could not read job status{err ? ` (${err.code})` : ""}.
       </p>
     );
@@ -244,12 +244,12 @@ function JobProgress({ job, isError, error }: { job?: Schemas["JobStatusResponse
   const status = job?.status ?? "queued";
   return (
     <div className="space-y-1">
-      <div className="flex items-center justify-between text-xs text-slate-300">
+      <div className="flex items-center justify-between text-xs text-[#475569]">
         <span>
-          Ingest job: <span className="font-medium text-slate-100">{status}</span>
+          Ingest job: <span className="font-semibold text-[#0B1A33]">{status}</span>
           {job?.error_code ? ` · ${job.error_code}` : ""}
         </span>
-        <span>{progress}%</span>
+        <span className="font-semibold tabular-nums">{progress}%</span>
       </div>
       <div
         role="progressbar"
@@ -257,10 +257,10 @@ function JobProgress({ job, isError, error }: { job?: Schemas["JobStatusResponse
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={progress}
-        className="h-2 w-full overflow-hidden rounded bg-slate-800"
+        className="h-2 w-full overflow-hidden rounded-full bg-[#E2EBF8]"
       >
         <div
-          className={cn("h-full transition-all", status === "failed" ? "bg-rose-500" : "bg-cyan-500")}
+          className={cn("h-full transition-all", status === "failed" ? "bg-rose-600" : "bg-[#0A66FF]")}
           style={{ width: `${progress}%` }}
         />
       </div>
@@ -303,17 +303,17 @@ function CapturesCard({ selected, onSelect }: { selected: string | null; onSelec
                 </TableHeader>
                 <TableBody>
                   {data.items.map((c) => (
-                    <TableRow key={c.id} className={cn(selected === c.id && "bg-cyan-950/40")}>
+                    <TableRow key={c.id} className={cn(selected === c.id && "bg-[#EEF4FF]")}>
                       <TableCell>
                         <button
                           type="button"
                           onClick={() => onSelect(c.id)}
                           aria-pressed={selected === c.id}
-                          className="text-left text-cyan-200 underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+                          className="text-left font-semibold text-[#0A66FF] underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A66FF]"
                         >
                           {c.filename}
                         </button>
-                        <div className="text-xs text-slate-400">{formatDateTime(c.created_at)}</div>
+                        <div className="text-xs text-[#64748B]">{formatDateTime(c.created_at)}</div>
                       </TableCell>
                       <TableCell>
                         <HashText value={c.sha256} chars={10} label={`SHA-256 of ${c.filename}`} />
@@ -426,35 +426,35 @@ function SessionSheet({ sessionId, onClose }: { sessionId: string | null; onClos
           <div className="space-y-6">
             <div className="space-y-2">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-lg font-semibold text-white">{s.protocol}</span>
+                <span className="text-lg font-bold text-[#0B1A33]">{s.protocol}</span>
                 <VisibilityBadge visibility={s.visibility} />
               </div>
-              <p className="font-mono text-xs text-slate-300">
+              <p className="font-mono text-xs text-[#334155]">
                 {s.src_ip} → {s.dst_ip}:{s.dst_port} · {s.stream_id}
               </p>
-              <p className="text-xs text-slate-400">Observed {formatDateTime(s.observed_at)} (historical capture evidence)</p>
+              <p className="text-xs text-[#64748B]">Observed {formatDateTime(s.observed_at)} (historical capture evidence)</p>
             </div>
 
             <div>
-              <h3 className="mb-2 text-sm font-semibold text-slate-100">Protocol & TLS observations</h3>
+              <h3 className="mb-2 text-sm font-semibold text-[#0B1A33]">Protocol & TLS observations</h3>
               <KeyValueList
                 data={s.tls_fields ?? {}}
                 order={TLS_FIELD_ORDER}
                 reasons={Object.fromEntries(TLS_FIELD_ORDER.map((k) => [k, "Not present in the parsed capture"]))}
               />
-              <p className="mt-2 text-xs text-slate-400">
+              <p className="mt-2 text-xs text-[#64748B]">
                 A modern cipher suite says nothing about post-quantum key establishment; classical key exchange is reported separately.
               </p>
             </div>
 
             <div>
-              <h3 className="mb-2 text-sm font-semibold text-slate-100">Evidence locators</h3>
+              <h3 className="mb-2 text-sm font-semibold text-[#0B1A33]">Evidence locators</h3>
               {(s.evidence_locators ?? []).length === 0 ? (
-                <p className="text-sm text-slate-400">No evidence locators recorded.</p>
+                <p className="text-sm text-[#64748B]">No evidence locators recorded.</p>
               ) : (
                 <ul className="space-y-1">
                   {(s.evidence_locators ?? []).map((loc) => (
-                    <li key={loc} className="break-all font-mono text-xs text-slate-300">
+                    <li key={loc} className="break-all font-mono text-xs text-[#334155]">
                       {loc}
                     </li>
                   ))}
@@ -463,16 +463,16 @@ function SessionSheet({ sessionId, onClose }: { sessionId: string | null; onClos
             </div>
 
             <div>
-              <h3 className="mb-2 text-sm font-semibold text-slate-100">Findings for this session</h3>
+              <h3 className="mb-2 text-sm font-semibold text-[#0B1A33]">Findings for this session</h3>
               <QueryState query={findings} resource="findings" skeletonRows={2} isEmpty={(d) => d.items.length === 0} emptyMessage="No findings raised for this session.">
                 {(data) => (
                   <ul className="space-y-2">
                     {data.items.map((f) => (
                       <li key={f.id} className="flex flex-wrap items-center gap-2 text-sm">
                         <SeverityBadge severity={f.severity} />
-                        <span className="font-mono text-xs text-slate-200">{f.rule_id}</span>
-                        <span className="text-slate-400">{f.category}</span>
-                        {f.unknown_reason && <span className="text-xs text-slate-400">· {f.unknown_reason}</span>}
+                        <span className="font-mono text-xs font-semibold text-[#0B1A33]">{f.rule_id}</span>
+                        <span className="text-[#475569]">{f.category}</span>
+                        {f.unknown_reason && <span className="text-xs text-[#64748B]">· {f.unknown_reason}</span>}
                       </li>
                     ))}
                   </ul>
