@@ -1,5 +1,7 @@
 # CipherIQ console (frontend)
 
+> **Review status:** the Sprint 1 console was merged **without peer review**. See [review notes](../docs/reviews/2026-12-17-dev3-sprint1-console.md).
+
 React + Vite + TypeScript + Tailwind security console. It's owned by Dev 3; see [team-execution-plan](../docs/planning/team-execution-plan.md) and [frontend spec](../docs/specs/frontend.md).
 
 ## Run
@@ -8,7 +10,8 @@ React + Vite + TypeScript + Tailwind security console. It's owned by Dev 3; see 
 npm ci
 npm run dev                          # http://127.0.0.1:5173, mock mode by default
 VITE_USE_MOCKS=false npm run dev     # live: proxies /api and /health to http://127.0.0.1:8000
-npm test                             # Vitest + Testing Library + axe
+npm test                             # Vitest + Testing Library + axe (79 tests)
+npm run test:e2e                     # Playwright journeys + WCAG 2.1 AA (needs: npx playwright install chromium)
 npm run build                        # tsc -b && vite build
 npm run generate:api                 # regenerate src/types/api.generated.ts from contracts/openapi.json
 ```
@@ -35,7 +38,27 @@ In Docker, `docker-compose.yml` passes `VITE_API_BASE_URL` and `VITE_USE_MOCKS` 
 | Unknowns | `src/components/UnknownField.tsx` | A `null` or missing value renders **Unknown** plus a reason, never blank, 0 or "secure". |
 | UI primitives | `src/components/ui/` | shadcn-style Button, Card, Table, Skeleton, Tabs, Sheet (Radix: focus trap, Esc, focus return). |
 
-### Page pattern (Block B)
+### Pages (Sprint 1)
+
+| Route | Shows | Endpoints |
+|---|---|---|
+| `/overview` | Asset count, open findings by severity, posture and coverage, HNDL | assets, findings, risk/posture, quantum/readiness |
+| `/assets` | Inventory with lifetime; drill-down to findings | assets |
+| `/forensics` | Upload (extension, size and signature pre-check; local vs server SHA-256; job progress), captures, session timeline, session drawer (TLS fields with Unknown labels, evidence, findings, JSON export) | captures, jobs, sessions, findings |
+| `/findings` | Server-side filters (options from real data), detail drawer (unknown reason, HNDL note, recommendations), deep links to session and graph | findings, assets |
+| `/quantum` | Five dimensions (a `null` score draws no bar), table alternative, critical overrides, HNDL, roadmap, assumptions | risk/posture, quantum/readiness |
+| `/graph` | Template picker, depth ≤ 3, Cytoscape with shape-coded nodes, one-hop expansion (150-node cap), node/edge tables, evidence refs, citations | graph/templates, graph/query, knowledge/search |
+| `/keys` | Public bundles, fingerprints, epochs; recipient lookup fails closed (held) | identities, keys/{identity} |
+| `/policies` | Versions, enforcement status, conditions (read-only) | policies |
+
+Pages are lazy-loaded per route, so Cytoscape and Recharts load only on `/graph` and `/quantum`. Cross-page navigation passes IDs in router state, not in the URL.
+
+### Tests
+
+- `src/**/__tests__`: Vitest (jsdom) for logic, pages, RBAC denial, tenant isolation and axe (no contrast in jsdom).
+- `e2e/sprint1.spec.ts`: Playwright against the production build in mock mode, covering the Eval 1 journeys, RBAC, tenant isolation, fail-closed lookup, keyboard focus, and WCAG 2.1 AA scans **including colour contrast** on every page.
+
+### Page pattern
 
 ```tsx
 const key = useScopedKey("findings", filters);
