@@ -505,7 +505,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** List Reports */
+        get: operations["list_reports_api_v1_reports_get"];
         put?: never;
         /** Generate Report */
         post: operations["generate_report_api_v1_reports_post"];
@@ -524,6 +525,23 @@ export interface paths {
         };
         /** Get Report */
         get: operations["get_report_api_v1_reports__report_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/{report_id}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download Report */
+        get: operations["download_report_api_v1_reports__report_id__download_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -992,6 +1010,25 @@ export interface components {
             /** Dedup Id */
             dedup_id: string;
         };
+        /** EvidenceManifestItem */
+        EvidenceManifestItem: {
+            /** Actor */
+            actor: string;
+            /** Artifact Type */
+            artifact_type: string;
+            /** Chain Of Custody */
+            chain_of_custody?: string[];
+            /** Evidence Id */
+            evidence_id: string;
+            /** Sha256 */
+            sha256: string;
+            /** Size Bytes */
+            size_bytes: number;
+            /** Storage Locator */
+            storage_locator: string;
+            /** Timestamp */
+            timestamp?: string | null;
+        };
         /** FindingResponse */
         FindingResponse: {
             /** Asset Id */
@@ -1310,6 +1347,15 @@ export interface components {
             /** Total */
             total?: number | null;
         };
+        /** PaginatedResponse[ReportResponse] */
+        PaginatedResponse_ReportResponse_: {
+            /** Items */
+            items: components["schemas"]["ReportResponse"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+            /** Total */
+            total?: number | null;
+        };
         /** PaginatedResponse[SessionSummary] */
         PaginatedResponse_SessionSummary_: {
             /** Items */
@@ -1418,6 +1464,26 @@ export interface components {
             /** Target Asset Ids */
             target_asset_ids?: string[];
         };
+        /** ReportAcceptedResponse */
+        ReportAcceptedResponse: {
+            /**
+             * Job Id
+             * Format: uuid
+             */
+            job_id: string;
+            /**
+             * Report Id
+             * Format: uuid
+             */
+            report_id: string;
+            /**
+             * Status
+             * @default queued
+             */
+            status?: string;
+            /** Status Url */
+            status_url: string;
+        };
         /** ReportCreateRequest */
         ReportCreateRequest: {
             /**
@@ -1440,6 +1506,10 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Download Url */
+            download_url?: string | null;
+            /** Evidence Manifest */
+            evidence_manifest?: components["schemas"]["EvidenceManifestItem"][];
             /** Format */
             format: string;
             /**
@@ -1451,11 +1521,19 @@ export interface components {
             object_key?: string | null;
             /** Object Sha256 */
             object_sha256?: string | null;
+            /** Renderer */
+            renderer?: string | null;
             /**
              * Scope Id
              * Format: uuid
              */
             scope_id: string;
+            /** Size Bytes */
+            size_bytes?: number | null;
+            /** Snapshot Label */
+            snapshot_label?: string | null;
+            /** Snapshot Summary */
+            snapshot_summary?: Record<string, unknown>;
             /** Status */
             status: string;
         };
@@ -1820,7 +1898,15 @@ export interface operations {
     };
     list_audit_logs_api_v1_audit_get: {
         parameters: {
-            query?: never;
+            query?: {
+                actor_id?: string | null;
+                action?: string | null;
+                outcome?: string | null;
+                resource?: string | null;
+                correlation_id?: string | null;
+                limit?: number;
+                cursor?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -1834,6 +1920,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PaginatedResponse_AuditLogEntry_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -2612,6 +2707,41 @@ export interface operations {
             };
         };
     };
+    list_reports_api_v1_reports_get: {
+        parameters: {
+            query?: {
+                format?: string | null;
+                status?: string | null;
+                scope_id?: string | null;
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedResponse_ReportResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     generate_report_api_v1_reports_post: {
         parameters: {
             query?: never;
@@ -2633,7 +2763,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["JobAcceptedResponse"];
+                    "application/json": components["schemas"]["ReportAcceptedResponse"];
                 };
             };
             /** @description Validation Error */
@@ -2665,6 +2795,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReportResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_report_api_v1_reports__report_id__download_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */
