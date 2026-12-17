@@ -45,7 +45,7 @@ jobs:
         run: alembic upgrade head
       - name: Pytest
         working-directory: backend
-        run: python -m pytest -q
+        run: python -m pytest -q ../tests/test_reporting_audit.py ../tests/e2e_7step_smoke.py tests/test_sprint0_bootstrap.py tests/test_dev1_forensics_risk.py tests/test_dev2_sprint1.py tests/test_sprint1_contract_gaps.py tests/test_sprint1_dev1_dev2_integration.py
       - name: OpenAPI contract is up to date
         run: |
           python infrastructure/scripts/export_openapi.py

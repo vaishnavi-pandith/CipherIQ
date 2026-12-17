@@ -145,8 +145,28 @@ describe("mock API router", () => {
     expect(graph.nodes?.some((n) => n.labels?.includes("Standard"))).toBe(true);
   });
 
+  it("supports auditor-scoped reporting & audit endpoints in Sprint 3", async () => {
+    await login("tenant-a", "analyst");
+    await expectApiError(unwrap(client.GET("/api/v1/reports")), 403, "POLICY_DENIED");
+    await expectApiError(unwrap(client.GET("/api/v1/audit")), 403, "POLICY_DENIED");
+
+    await login("tenant-a", "auditor");
+    const created = await unwrap(
+      client.POST("/api/v1/reports", { body: { scope_id: MOCK_SCOPE_ID, format: "json", snapshot_label: "Test" } }),
+    );
+    expect(created.report_id).toMatch(/^[0-9a-f-]{36}$/);
+    const reports = await unwrap(client.GET("/api/v1/reports"));
+    expect(reports.items.some((r) => r.id === created.report_id)).toBe(true);
+    const audit = await unwrap(client.GET("/api/v1/audit"));
+    expect(audit.items.some((e) => e.action === "report.generated")).toBe(true);
+  });
+
   it("fails loudly for unmocked routes", async () => {
     await login("tenant-a", "analyst");
-    await expectApiError(unwrap(client.GET("/api/v1/audit")), 501, "MOCK_NOT_IMPLEMENTED");
+    await expectApiError(
+      unwrap(client.POST("/api/v1/scans", { body: { scope_id: MOCK_SCOPE_ID, asset_ids: [], profile: "smtp" } })),
+      501,
+      "MOCK_NOT_IMPLEMENTED",
+    );
   });
 });
