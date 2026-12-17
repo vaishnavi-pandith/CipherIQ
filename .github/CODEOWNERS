@@ -1,0 +1,59 @@
+# Replace @dev1, @dev2, @dev3 with your GitHub usernames in Sprint 0
+
+# Dev 1: Data Plane, Crypto, Mail & Forensics
+/cyber-range/                           @dev1
+/endpoint/                              @dev1
+/backend/app/forensics/                 @dev1
+/backend/app/tls_audit/                 @dev1
+/backend/app/risk_engine/               @dev1
+/backend/app/ml_engine/                 @dev1
+/backend/app/api/routes/captures.py     @dev1
+/backend/app/api/routes/sessions.py     @dev1
+/backend/app/api/routes/findings.py     @dev1
+/backend/app/api/routes/risk.py         @dev1
+/backend/app/schemas/forensics.py       @dev1
+/backend/app/schemas/risk.py            @dev1
+/backend/app/jobs/forensics_jobs.py     @dev1
+
+# Dev 2: Control Plane, GraphRAG, Agents & Policy
+/backend/app/core/                      @dev2
+/backend/app/auth/                      @dev2
+/backend/app/models/                    @dev2
+/backend/app/outbox/                    @dev2
+/backend/app/integrations/              @dev2
+/backend/migrations/                    @dev2
+/knowledge-base/                        @dev2
+/backend/app/knowledge/                 @dev2
+/backend/app/graph_projector/           @dev2
+/backend/app/agents/                    @dev2
+/backend/app/policies/                  @dev2
+/backend/app/verification/              @dev2
+/backend/app/api/routes/identities.py   @dev2
+/backend/app/api/routes/policies.py     @dev2
+/backend/app/api/routes/graph.py        @dev2
+/backend/app/api/routes/agents.py       @dev2
+/backend/app/api/routes/remediation.py  @dev2
+/backend/app/api/routes/verification.py @dev2
+/backend/app/api/routes/endpoint_api.py @dev2
+/backend/app/api/routes/ws.py           @dev2
+/backend/app/schemas/agents.py          @dev2
+/backend/app/schemas/graph.py           @dev2
+/backend/app/schemas/policy.py          @dev2
+/backend/app/schemas/identity.py        @dev2
+/backend/app/schemas/verification.py    @dev2
+/backend/app/jobs/graph_sync.py         @dev2
+/backend/app/jobs/agent_jobs.py         @dev2
+
+# Dev 3: React Console, Reporting, Contracts & Ops/QA
+/frontend/                              @dev3
+/contracts/                             @dev3
+/backend/app/reporting/                 @dev3
+/backend/app/api/routes/reports.py      @dev3
+/backend/app/api/routes/audit.py        @dev3
+/backend/app/schemas/reporting.py       @dev3
+/backend/app/jobs/report_jobs.py        @dev3
+/infrastructure/                        @dev3
+/.github/                               @dev3
+/tests/                                 @dev3
+/docker-compose.yml                     @dev3
+/docs/planning/requirements.md          @dev3

@@ -20,3 +20,10 @@ These are explicit unknowns, not tasks already completed. Review at kickoff; rec
 | O14 | Graph tenant isolation strategy (separate DB vs shared scoped labels) and external model egress controls | G5 | backend/security |
 
 Baseline decisions: email-first, React not Next.js, Neo4j hybrid GraphRAG, six agents, full research-grade build. Other implementation choices are proposed and should be validated, not treated as user-confirmed. See [ADRs](../decisions/README.md).
+
+### Sprint 0 hackathon locks (2026-12-17)
+
+- **O1:** `HYBRID_PQC_V1` = `X25519` + `ML-KEM-768` → `HKDF-SHA256` (domain-separated context binding) → `AES-256-GCM` + `ML-DSA-65` over canonical JSON/CBOR MIME `application/x-cipheriq-envelope` (recorded in [ADR-004](../decisions/ADR-004-crypto.md)).
+- **O3:** Browser `/mail` communicates directly with local Alice/Bob endpoint HTTP bridges (`127.0.0.1:8101` / `127.0.0.1:8102`) using strict CORS allowlist + session token; central FastAPI never receives plaintext or private keys.
+- **O4:** Signed challenge-response Proof-of-Possession on `POST /identities` anchored by a local lab test CA.
+- **O6 / O7 / O14:** PostgreSQL 16 (`authoritative app DB`), Neo4j 5 Community (`native vector + full-text indexes`), `$tenant_id` enforced on every tenant-scoped Neo4j node and query, and LLM provider/model configured via environment variables (`LLM_PROVIDER`, `LLM_MODEL`, `LLM_API_KEY`).

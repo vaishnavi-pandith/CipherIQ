@@ -1,6 +1,6 @@
 # ADR-004: Endpoint hybrid PQC with provider abstraction
 
-Date: 2026-12-17 | Status: Proposed; protocol review blocking
+Date: 2026-12-17 | Status: Accepted for Lab (Sprint 0 O1 lock)
 
 ## Context
 
@@ -8,7 +8,7 @@ Content security must remain independent of existing provider and transport.
 
 ## Decision
 
-Use ML-KEM-768/X25519, AES-256-GCM, ML-DSA-65 target; choose reviewed combiner/wire protocol and test vectors before sign-off. liboqs lab only.
+Use `HYBRID_PQC_V1` = `X25519` + `ML-KEM-768` → `HKDF-SHA256` (domain-separated context binding) → `AES-256-GCM` + `ML-DSA-65` over canonical JSON/CBOR MIME `application/x-cipheriq-envelope`; choose reviewed combiner/wire protocol and independent test vectors before sign-off. `liboqs` is for synthetic lab data only, behind a replaceable crypto provider abstraction.
 
 ## Consequences and alternatives
 
