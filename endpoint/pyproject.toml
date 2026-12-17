@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=69.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cipheriq-endpoint"
+version = "0.1.0"
+description = "CipherIQ local endpoint hybrid PQC crypto and SMTP/IMAP adapter"
+requires-python = ">=3.11"
+dependencies = [
+  "cryptography==44.0.0",
+  "aiosmtpd==1.4.6",
+  "fastapi==0.115.6",
+  "uvicorn[standard]==0.34.0",
+  "httpx==0.28.1",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest==8.3.4",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = [
+  "crypto_engine*",
+  "key_management*",
+  "smtp_proxy*",
+  "imap_adapter*",
+  "telemetry*",
+]
