@@ -9,7 +9,8 @@ mydestination = $myhostname, localhost.$mydomain, localhost
 mynetworks = 127.0.0.0/8 172.16.0.0/12 10.0.0.0/8
 relay_domains =
 smtpd_relay_restrictions = permit_mynetworks, reject_unauth_destination
-message_size_limit = 20971520
+# 32 MiB: the outer MIME base64-encodes the ~19 MB envelope of a 10 MiB attachment (~25.6 MB).
+message_size_limit = 33554432
 
 # Virtual Maildir delivery shared with Dovecot (/var/mail/<user>/)
 virtual_mailbox_domains = cipheriq.test

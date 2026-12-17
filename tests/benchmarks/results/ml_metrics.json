@@ -1,0 +1,825 @@
+{
+  "baselines": {
+    "rules_any": {
+      "benign_fpr_by_topology": {
+        "lan-classical": {
+          "benign": 104,
+          "false_positives": 104,
+          "fpr": 1.0
+        },
+        "lan-hybrid": {
+          "benign": 165,
+          "false_positives": 37,
+          "fpr": 0.2242
+        },
+        "legacy-tls12": {
+          "benign": 58,
+          "false_positives": 58,
+          "fpr": 1.0
+        },
+        "wan-branch": {
+          "benign": 98,
+          "false_positives": 27,
+          "fpr": 0.2755
+        },
+        "wan-congested": {
+          "benign": 114,
+          "false_positives": 37,
+          "fpr": 0.3246
+        }
+      },
+      "ci95_run_bootstrap": {
+        "f1": [
+          0.1181,
+          0.3983
+        ],
+        "fpr": [
+          0.3041,
+          0.7037
+        ],
+        "precision": [
+          0.0749,
+          0.2906
+        ],
+        "recall": [
+          0.24,
+          0.8358
+        ]
+      },
+      "f1": 0.2494,
+      "fn": 62,
+      "fp": 263,
+      "fpr": 0.4879,
+      "per_family_recall": {
+        "downgrade_probe_burst": {
+          "detected": 0,
+          "n": 51,
+          "recall": 0.0
+        },
+        "hndl_bulk_harvest": {
+          "detected": 30,
+          "n": 30,
+          "recall": 1.0
+        },
+        "mitm_tls_relay": {
+          "detected": 5,
+          "n": 16,
+          "recall": 0.3125
+        },
+        "pqc_downgrade": {
+          "detected": 12,
+          "n": 12,
+          "recall": 1.0
+        },
+        "starttls_strip": {
+          "detected": 7,
+          "n": 7,
+          "recall": 1.0
+        }
+      },
+      "precision": 0.1703,
+      "recall": 0.4655,
+      "tn": 276,
+      "tp": 54
+    },
+    "rules_high": {
+      "benign_fpr_by_topology": {
+        "lan-classical": {
+          "benign": 104,
+          "false_positives": 0,
+          "fpr": 0.0
+        },
+        "lan-hybrid": {
+          "benign": 165,
+          "false_positives": 0,
+          "fpr": 0.0
+        },
+        "legacy-tls12": {
+          "benign": 58,
+          "false_positives": 3,
+          "fpr": 0.0517
+        },
+        "wan-branch": {
+          "benign": 98,
+          "false_positives": 0,
+          "fpr": 0.0
+        },
+        "wan-congested": {
+          "benign": 114,
+          "false_positives": 0,
+          "fpr": 0.0
+        }
+      },
+      "ci95_run_bootstrap": {
+        "f1": [
+          0.0,
+          0.2301
+        ],
+        "fpr": [
+          0.0,
+          0.0168
+        ],
+        "precision": [
+          0.0,
+          1.0
+        ],
+        "recall": [
+          0.0,
+          0.136
+        ]
+      },
+      "f1": 0.1111,
+      "fn": 109,
+      "fp": 3,
+      "fpr": 0.0056,
+      "per_family_recall": {
+        "downgrade_probe_burst": {
+          "detected": 0,
+          "n": 51,
+          "recall": 0.0
+        },
+        "hndl_bulk_harvest": {
+          "detected": 0,
+          "n": 30,
+          "recall": 0.0
+        },
+        "mitm_tls_relay": {
+          "detected": 0,
+          "n": 16,
+          "recall": 0.0
+        },
+        "pqc_downgrade": {
+          "detected": 0,
+          "n": 12,
+          "recall": 0.0
+        },
+        "starttls_strip": {
+          "detected": 7,
+          "n": 7,
+          "recall": 1.0
+        }
+      },
+      "precision": 0.7,
+      "recall": 0.0603,
+      "tn": 536,
+      "tp": 7
+    }
+  },
+  "baselines_dev_test": {
+    "rules_any": {
+      "benign_fpr_by_topology": {
+        "lan-classical": {
+          "benign": 134,
+          "false_positives": 134,
+          "fpr": 1.0
+        },
+        "lan-hybrid": {
+          "benign": 167,
+          "false_positives": 37,
+          "fpr": 0.2216
+        },
+        "legacy-tls12": {
+          "benign": 46,
+          "false_positives": 46,
+          "fpr": 1.0
+        },
+        "wan-branch": {
+          "benign": 108,
+          "false_positives": 35,
+          "fpr": 0.3241
+        },
+        "wan-congested": {
+          "benign": 97,
+          "false_positives": 28,
+          "fpr": 0.2887
+        }
+      },
+      "ci95_run_bootstrap": {
+        "f1": [
+          0.1031,
+          0.3726
+        ],
+        "fpr": [
+          0.3,
+          0.7237
+        ],
+        "precision": [
+          0.0664,
+          0.276
+        ],
+        "recall": [
+          0.1667,
+          0.8491
+        ]
+      },
+      "f1": 0.2345,
+      "fn": 79,
+      "fp": 280,
+      "fpr": 0.5072,
+      "per_family_recall": {
+        "downgrade_probe_burst": {
+          "detected": 0,
+          "n": 67,
+          "recall": 0.0
+        },
+        "hndl_bulk_harvest": {
+          "detected": 34,
+          "n": 34,
+          "recall": 1.0
+        },
+        "mitm_tls_relay": {
+          "detected": 2,
+          "n": 14,
+          "recall": 0.1429
+        },
+        "pqc_downgrade": {
+          "detected": 10,
+          "n": 10,
+          "recall": 1.0
+        },
+        "starttls_strip": {
+          "detected": 9,
+          "n": 9,
+          "recall": 1.0
+        }
+      },
+      "precision": 0.1642,
+      "recall": 0.4104,
+      "tn": 272,
+      "tp": 55
+    },
+    "rules_high": {
+      "benign_fpr_by_topology": {
+        "lan-classical": {
+          "benign": 134,
+          "false_positives": 0,
+          "fpr": 0.0
+        },
+        "lan-hybrid": {
+          "benign": 167,
+          "false_positives": 0,
+          "fpr": 0.0
+        },
+        "legacy-tls12": {
+          "benign": 46,
+          "false_positives": 4,
+          "fpr": 0.087
+        },
+        "wan-branch": {
+          "benign": 108,
+          "false_positives": 0,
+          "fpr": 0.0
+        },
+        "wan-congested": {
+          "benign": 97,
+          "false_positives": 0,
+          "fpr": 0.0
+        }
+      },
+      "ci95_run_bootstrap": {
+        "f1": [
+          0.0,
+          0.2632
+        ],
+        "fpr": [
+          0.0,
+          0.0235
+        ],
+        "precision": [
+          0.0,
+          1.0
+        ],
+        "recall": [
+          0.0,
+          0.1557
+        ]
+      },
+      "f1": 0.1224,
+      "fn": 125,
+      "fp": 4,
+      "fpr": 0.0072,
+      "per_family_recall": {
+        "downgrade_probe_burst": {
+          "detected": 0,
+          "n": 67,
+          "recall": 0.0
+        },
+        "hndl_bulk_harvest": {
+          "detected": 0,
+          "n": 34,
+          "recall": 0.0
+        },
+        "mitm_tls_relay": {
+          "detected": 0,
+          "n": 14,
+          "recall": 0.0
+        },
+        "pqc_downgrade": {
+          "detected": 0,
+          "n": 10,
+          "recall": 0.0
+        },
+        "starttls_strip": {
+          "detected": 9,
+          "n": 9,
+          "recall": 1.0
+        }
+      },
+      "precision": 0.6923,
+      "recall": 0.0672,
+      "tn": 548,
+      "tp": 9
+    }
+  },
+  "dataset_manifest_sha256": "8e5804778c82739e81eeb8efad93c4804dd8ddffbb7c5201cdc10cee7175e4eb",
+  "default_active": "iforest-v2",
+  "environment": {
+    "machine": "AMD64",
+    "platform": "Windows-11-10.0.22000-SP0",
+    "python": "3.13.7"
+  },
+  "format": "cipheriq-ml-metrics/1",
+  "leakage_checks": {
+    "identifier_like_feature_names": [],
+    "run_overlap_between_splits": {
+      "test&holdout": [],
+      "train&holdout": [],
+      "train&test": [],
+      "train&validation": [],
+      "validation&holdout": [],
+      "validation&test": []
+    },
+    "test_rows_identical_to_a_train_row": 0,
+    "train_contains_only_benign": true
+  },
+  "models": {
+    "iforest-v1": {
+      "artifact_bytes": 230687,
+      "artifact_sha256": "358b038979ce36190ad899613504c9080bfd68345710e920071257da4f166c11",
+      "dev_test": {
+        "benign_fpr_by_topology": {
+          "lan-classical": {
+            "benign": 134,
+            "false_positives": 3,
+            "fpr": 0.0224
+          },
+          "lan-hybrid": {
+            "benign": 167,
+            "false_positives": 2,
+            "fpr": 0.012
+          },
+          "legacy-tls12": {
+            "benign": 46,
+            "false_positives": 7,
+            "fpr": 0.1522
+          },
+          "wan-branch": {
+            "benign": 108,
+            "false_positives": 14,
+            "fpr": 0.1296
+          },
+          "wan-congested": {
+            "benign": 97,
+            "false_positives": 58,
+            "fpr": 0.5979
+          }
+        },
+        "ci95_run_bootstrap": {
+          "f1": [
+            0.4202,
+            0.8813
+          ],
+          "fpr": [
+            0.0449,
+            0.2857
+          ],
+          "precision": [
+            0.2915,
+            0.8507
+          ],
+          "recall": [
+            0.7532,
+            0.9758
+          ]
+        },
+        "f1": 0.7139,
+        "fn": 13,
+        "fp": 84,
+        "fpr": 0.1522,
+        "fpr_seen_topologies": 0.0571,
+        "per_family_recall": {
+          "downgrade_probe_burst": {
+            "detected": 67,
+            "n": 67,
+            "recall": 1.0
+          },
+          "hndl_bulk_harvest": {
+            "detected": 34,
+            "n": 34,
+            "recall": 1.0
+          },
+          "mitm_tls_relay": {
+            "detected": 8,
+            "n": 14,
+            "recall": 0.5714
+          },
+          "pqc_downgrade": {
+            "detected": 3,
+            "n": 10,
+            "recall": 0.3
+          },
+          "starttls_strip": {
+            "detected": 9,
+            "n": 9,
+            "recall": 1.0
+          }
+        },
+        "pr_auc": 0.8898,
+        "precision": 0.5902,
+        "recall": 0.903,
+        "roc_auc": 0.948,
+        "scoring_latency_us": {
+          "p50": 512.6,
+          "p95": 1374.9
+        },
+        "seen_family_recall": 0.9333,
+        "threshold": 0.9466,
+        "tn": 468,
+        "tp": 121,
+        "union_with_rules_high": {
+          "f1": 0.7139,
+          "fn": 13,
+          "fp": 84,
+          "fpr": 0.1522,
+          "precision": 0.5902,
+          "recall": 0.903,
+          "tn": 468,
+          "tp": 121
+        },
+        "unseen_family_recall": 0.8409,
+        "verdicts": {
+          "anomalous": 164,
+          "borderline": 69,
+          "normal": 453
+        }
+      },
+      "holdout": {
+        "benign_fpr_by_topology": {
+          "lan-classical": {
+            "benign": 104,
+            "false_positives": 2,
+            "fpr": 0.0192
+          },
+          "lan-hybrid": {
+            "benign": 165,
+            "false_positives": 2,
+            "fpr": 0.0121
+          },
+          "legacy-tls12": {
+            "benign": 58,
+            "false_positives": 5,
+            "fpr": 0.0862
+          },
+          "wan-branch": {
+            "benign": 98,
+            "false_positives": 15,
+            "fpr": 0.1531
+          },
+          "wan-congested": {
+            "benign": 114,
+            "false_positives": 72,
+            "fpr": 0.6316
+          }
+        },
+        "ci95_run_bootstrap": {
+          "f1": [
+            0.3504,
+            0.8385
+          ],
+          "fpr": [
+            0.0414,
+            0.3315
+          ],
+          "precision": [
+            0.2326,
+            0.8343
+          ],
+          "recall": [
+            0.6471,
+            0.9404
+          ]
+        },
+        "f1": 0.6234,
+        "fn": 20,
+        "fp": 96,
+        "fpr": 0.1781,
+        "fpr_seen_topologies": 0.0565,
+        "per_family_recall": {
+          "downgrade_probe_burst": {
+            "detected": 51,
+            "n": 51,
+            "recall": 1.0
+          },
+          "hndl_bulk_harvest": {
+            "detected": 27,
+            "n": 30,
+            "recall": 0.9
+          },
+          "mitm_tls_relay": {
+            "detected": 7,
+            "n": 16,
+            "recall": 0.4375
+          },
+          "pqc_downgrade": {
+            "detected": 4,
+            "n": 12,
+            "recall": 0.3333
+          },
+          "starttls_strip": {
+            "detected": 7,
+            "n": 7,
+            "recall": 1.0
+          }
+        },
+        "pr_auc": 0.8294,
+        "precision": 0.5,
+        "recall": 0.8276,
+        "roc_auc": 0.9114,
+        "scoring_latency_us": {
+          "p50": 371.6,
+          "p95": 1474.1
+        },
+        "seen_family_recall": 0.8784,
+        "threshold": 0.9466,
+        "tn": 443,
+        "tp": 96,
+        "union_with_rules_high": {
+          "f1": 0.6234,
+          "fn": 20,
+          "fp": 96,
+          "fpr": 0.1781,
+          "precision": 0.5,
+          "recall": 0.8276,
+          "tn": 443,
+          "tp": 96
+        },
+        "unseen_family_recall": 0.7381,
+        "verdicts": {
+          "anomalous": 152,
+          "borderline": 66,
+          "normal": 437
+        }
+      },
+      "threshold": 0.9466,
+      "train_seconds": 5.46,
+      "validation": {
+        "benign_flag_rate": 0.0197,
+        "f1": 0.9217,
+        "fn": 11,
+        "fp": 7,
+        "fpr": 0.0197,
+        "pr_auc": 0.9712,
+        "precision": 0.9381,
+        "recall": 0.906,
+        "rule": "Neyman-Pearson: lowest threshold with validation benign FPR <= 0.02",
+        "tn": 348,
+        "tp": 106
+      }
+    },
+    "iforest-v2": {
+      "artifact_bytes": 597594,
+      "artifact_sha256": "e21348f3ddb4a4e63f429096e4e094643840987f766bfd48aa123e607990f9b7",
+      "dev_test": {
+        "benign_fpr_by_topology": {
+          "lan-classical": {
+            "benign": 134,
+            "false_positives": 3,
+            "fpr": 0.0224
+          },
+          "lan-hybrid": {
+            "benign": 167,
+            "false_positives": 3,
+            "fpr": 0.018
+          },
+          "legacy-tls12": {
+            "benign": 46,
+            "false_positives": 5,
+            "fpr": 0.1087
+          },
+          "wan-branch": {
+            "benign": 108,
+            "false_positives": 3,
+            "fpr": 0.0278
+          },
+          "wan-congested": {
+            "benign": 97,
+            "false_positives": 48,
+            "fpr": 0.4948
+          }
+        },
+        "ci95_run_bootstrap": {
+          "f1": [
+            0.4632,
+            0.9043
+          ],
+          "fpr": [
+            0.0239,
+            0.2298
+          ],
+          "precision": [
+            0.3281,
+            0.9107
+          ],
+          "recall": [
+            0.6552,
+            0.9745
+          ]
+        },
+        "f1": 0.7436,
+        "fn": 18,
+        "fp": 62,
+        "fpr": 0.1123,
+        "fpr_seen_topologies": 0.0308,
+        "per_family_recall": {
+          "downgrade_probe_burst": {
+            "detected": 67,
+            "n": 67,
+            "recall": 1.0
+          },
+          "hndl_bulk_harvest": {
+            "detected": 24,
+            "n": 34,
+            "recall": 0.7059
+          },
+          "mitm_tls_relay": {
+            "detected": 6,
+            "n": 14,
+            "recall": 0.4286
+          },
+          "pqc_downgrade": {
+            "detected": 10,
+            "n": 10,
+            "recall": 1.0
+          },
+          "starttls_strip": {
+            "detected": 9,
+            "n": 9,
+            "recall": 1.0
+          }
+        },
+        "pr_auc": 0.8938,
+        "precision": 0.6517,
+        "recall": 0.8657,
+        "roc_auc": 0.957,
+        "scoring_latency_us": {
+          "p50": 1052.7,
+          "p95": 3656.8
+        },
+        "seen_family_recall": 0.9111,
+        "threshold": 0.9896,
+        "tn": 490,
+        "tp": 116,
+        "union_with_rules_high": {
+          "f1": 0.7436,
+          "fn": 18,
+          "fp": 62,
+          "fpr": 0.1123,
+          "precision": 0.6517,
+          "recall": 0.8657,
+          "tn": 490,
+          "tp": 116
+        },
+        "unseen_family_recall": 0.7727,
+        "verdicts": {
+          "borderline": 328,
+          "normal": 358
+        }
+      },
+      "holdout": {
+        "benign_fpr_by_topology": {
+          "lan-classical": {
+            "benign": 104,
+            "false_positives": 2,
+            "fpr": 0.0192
+          },
+          "lan-hybrid": {
+            "benign": 165,
+            "false_positives": 2,
+            "fpr": 0.0121
+          },
+          "legacy-tls12": {
+            "benign": 58,
+            "false_positives": 3,
+            "fpr": 0.0517
+          },
+          "wan-branch": {
+            "benign": 98,
+            "false_positives": 5,
+            "fpr": 0.051
+          },
+          "wan-congested": {
+            "benign": 114,
+            "false_positives": 53,
+            "fpr": 0.4649
+          }
+        },
+        "ci95_run_bootstrap": {
+          "f1": [
+            0.4637,
+            0.9193
+          ],
+          "fpr": [
+            0.0223,
+            0.2482
+          ],
+          "precision": [
+            0.3252,
+            0.9098
+          ],
+          "recall": [
+            0.7703,
+            0.981
+          ]
+        },
+        "f1": 0.7343,
+        "fn": 11,
+        "fp": 65,
+        "fpr": 0.1206,
+        "fpr_seen_topologies": 0.0282,
+        "per_family_recall": {
+          "downgrade_probe_burst": {
+            "detected": 51,
+            "n": 51,
+            "recall": 1.0
+          },
+          "hndl_bulk_harvest": {
+            "detected": 28,
+            "n": 30,
+            "recall": 0.9333
+          },
+          "mitm_tls_relay": {
+            "detected": 7,
+            "n": 16,
+            "recall": 0.4375
+          },
+          "pqc_downgrade": {
+            "detected": 12,
+            "n": 12,
+            "recall": 1.0
+          },
+          "starttls_strip": {
+            "detected": 7,
+            "n": 7,
+            "recall": 1.0
+          }
+        },
+        "pr_auc": 0.8987,
+        "precision": 0.6176,
+        "recall": 0.9052,
+        "roc_auc": 0.9501,
+        "scoring_latency_us": {
+          "p50": 1104.3,
+          "p95": 3402.8
+        },
+        "seen_family_recall": 0.8784,
+        "threshold": 0.9896,
+        "tn": 474,
+        "tp": 105,
+        "union_with_rules_high": {
+          "f1": 0.7343,
+          "fn": 11,
+          "fp": 65,
+          "fpr": 0.1206,
+          "precision": 0.6176,
+          "recall": 0.9052,
+          "tn": 474,
+          "tp": 105
+        },
+        "unseen_family_recall": 0.9524,
+        "verdicts": {
+          "borderline": 291,
+          "normal": 364
+        }
+      },
+      "threshold": 0.9896,
+      "train_seconds": 9.21,
+      "validation": {
+        "benign_flag_rate": 0.0028,
+        "f1": 0.9417,
+        "fn": 12,
+        "fp": 1,
+        "fpr": 0.0028,
+        "pr_auc": 0.966,
+        "precision": 0.9906,
+        "recall": 0.8974,
+        "rule": "Neyman-Pearson: lowest threshold with validation benign FPR <= 0.02",
+        "tn": 354,
+        "tp": 105
+      }
+    }
+  },
+  "timings_s": {
+    "generate_and_parse": 65.8
+  },
+  "trained_on": "2026-12-18"
+}

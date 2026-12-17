@@ -22,7 +22,9 @@ from crypto_engine.replay_cache import ReplayCache
 
 ENVELOPE_VERSION = 1
 MIME_CONTENT_TYPE = "application/x-cipheriq-envelope"
-MAX_ENVELOPE_BYTES = 15 * 1024 * 1024  # 15 MiB encoded envelope cap
+# 24 MiB: a 10 MiB attachment is base64 in the inner MIME, then the AES-GCM ciphertext is
+# base64 again in the JSON envelope (~1.37 x 1.33 ~= 18.9 MB). 15 MiB rejected it (QA-02 bench).
+MAX_ENVELOPE_BYTES = 24 * 1024 * 1024
 
 AAD_HEADER_KEYS = (
     "version",

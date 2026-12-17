@@ -21,6 +21,7 @@ const PoliciesPage = page(() => import("@/pages/PoliciesPage"), "PoliciesPage");
 const AgentsPage = page(() => import("@/pages/AgentsPage"), "AgentsPage");
 const RemediationPage = page(() => import("@/pages/RemediationPage"), "RemediationPage");
 const MailPage = page(() => import("@/pages/MailPage"), "MailPage");
+const MlPage = page(() => import("@/pages/MlPage"), "MlPage");
 
 /** Pages delivered in later sprints (team-execution-plan.md). */
 const LATER_PAGES = [
@@ -55,6 +56,7 @@ export function AppRoutes() {
         <Route path="/agents" element={<AgentsPage />} />
         <Route path="/remediation" element={<RemediationPage />} />
         <Route path="/mail" element={<MailPage />} />
+        <Route path="/ml" element={<MlPage />} />
         {LATER_PAGES.map((p) => (
           <Route key={p.path} path={p.path} element={<PlaceholderPage title={p.title} route={p.path} description={`${p.description} (${p.sprint})`} />} />
         ))}
