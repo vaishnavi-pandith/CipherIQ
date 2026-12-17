@@ -36,13 +36,16 @@ class Settings(BaseSettings):
     auth_token_ttl_minutes: int = Field(default=60)
 
     llm_provider: str = Field(default="gemini")
-    llm_model: str = Field(default="gemini-2.5-flash")
+    llm_model: str = Field(default="gemini-3.5-flash-lite")
     llm_api_key: str = Field(default="")
     embedding_model: str = Field(default="sentence-transformers/all-MiniLM-L6-v2")
 
     lab_mode: bool = Field(default=True)
     allowed_scan_scope: str = Field(default="127.0.0.1/32,172.28.0.0/16,cyber-range")
     capture_max_bytes: int = Field(default=52_428_800)
+    # PEM bundle the active probe trusts when grading server certificates (lab CA). Empty means
+    # certificates are graded "unverified" rather than silently trusted.
+    probe_trust_bundle: str = Field(default="")
     cors_origins: str = Field(default="http://localhost:5173,http://127.0.0.1:5173")
 
     def cors_origin_list(self) -> list[str]:

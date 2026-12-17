@@ -1,6 +1,7 @@
 import {
   Activity,
   Bot,
+  Brain,
   FileSearch,
   FileText,
   KeyRound,
@@ -29,6 +30,7 @@ const NAV_ITEMS = [
   { to: "/assets", label: "Assets", Icon: Server },
   { to: "/forensics", label: "Forensics", Icon: FileSearch },
   { to: "/findings", label: "Findings", Icon: ShieldAlert },
+  { to: "/ml", label: "Anomaly ML", Icon: Brain },
   { to: "/quantum", label: "Quantum Posture", Icon: Lock },
   { to: "/graph", label: "GraphRAG", Icon: Network },
   { to: "/agents", label: "Agents", Icon: Bot },

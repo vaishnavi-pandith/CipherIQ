@@ -12,7 +12,8 @@ from app.core.errors import AppError
 from app.core.interfaces import ObjectStore
 from app.forensics.ingest import DefaultForensicsService, get_object_store
 from app.jobs.forensics_jobs import process_capture_job
-from app.models import Asset, Capture, Job
+from app.jobs.probe_jobs import run_active_probe_job
+from app.models import Asset, AuditLog, Capture, Job
 from app.schemas.common import JobAcceptedResponse, JobStatusResponse, PaginatedResponse
 from app.schemas.forensics import (
     AssetSummary,
@@ -146,17 +147,60 @@ def get_capture(
 @router.post("/scans", status_code=202, response_model=JobAcceptedResponse)
 def create_scan(
     body: ScanCreateRequest,
+    background_tasks: BackgroundTasks,
     _idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
     auth: AuthContext = Depends(require_roles("analyst")),
     db: Session = Depends(get_db),
     object_store: ObjectStore = Depends(get_object_store),
+    session_factory: Callable[[], Session] = Depends(get_session_factory),
 ) -> JobAcceptedResponse:
+    """Authorized active TLS/STARTTLS probe (NET-02): scope + SSRF guarded, audited, async."""
     service = DefaultForensicsService(db, object_store)
-    job_id = service.run_active_probe(
+    try:
+        job_id = service.run_active_probe(
+            tenant_id=auth.tenant_id,
+            scope_id=body.scope_id,
+            asset_ids=body.asset_ids,
+            profile=body.profile,
+        )
+    except AppError as exc:
+        db.rollback()
+        db.add(
+            AuditLog(
+                tenant_id=auth.tenant_id,
+                actor_id=auth.actor_id,
+                action="probe.requested",
+                resource=f"scope:{body.scope_id}",
+                outcome="denied",
+                correlation_id=auth.request_id,
+                details={"code": exc.code, "assets": [str(a) for a in body.asset_ids][:20]},
+            )
+        )
+        db.commit()
+        raise
+    db.add(
+        AuditLog(
+            tenant_id=auth.tenant_id,
+            actor_id=auth.actor_id,
+            action="probe.requested",
+            resource=f"job:{job_id}",
+            outcome="success",
+            correlation_id=auth.request_id,
+            details={"profile": body.profile, "assets": [str(a) for a in body.asset_ids][:20]},
+        )
+    )
+    db.commit()
+    background_tasks.add_task(
+        run_active_probe_job,
+        job_id=job_id,
         tenant_id=auth.tenant_id,
         scope_id=body.scope_id,
-        asset_ids=body.asset_ids,
+        asset_ids=list(body.asset_ids),
         profile=body.profile,
+        actor_id=auth.actor_id,
+        correlation_id=auth.request_id,
+        session_factory=session_factory,
+        object_store=object_store,
     )
     return JobAcceptedResponse(
         job_id=job_id,

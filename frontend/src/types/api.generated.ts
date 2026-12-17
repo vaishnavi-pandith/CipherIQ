@@ -13,7 +13,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Start Agent Run */
+        /**
+         * Start Agent Run
+         * @description Create and enqueue a 6-agent LangGraph run within an authorized scope.
+         */
         post: operations["start_agent_run_api_v1_agents_runs_post"];
         delete?: never;
         options?: never;
@@ -28,7 +31,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Agent Run */
+        /**
+         * Get Agent Run
+         * @description Return tenant-scoped agent run details, stage, evidence IDs, and plan IDs.
+         */
         get: operations["get_agent_run_api_v1_agents_runs__run_id__get"];
         put?: never;
         post?: never;
@@ -47,7 +53,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Cancel Agent Run */
+        /**
+         * Cancel Agent Run
+         * @description Cancel an active or awaiting-approval agent run.
+         */
         post: operations["cancel_agent_run_api_v1_agents_runs__run_id__cancel_post"];
         delete?: never;
         options?: never;
@@ -62,7 +71,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Agent Events */
+        /**
+         * List Agent Events
+         * @description Replay monotonically ordered redacted agent events from since_seq.
+         */
         get: operations["list_agent_events_api_v1_agents_runs__run_id__events_get"];
         put?: never;
         post?: never;
@@ -81,7 +93,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Decide Approval */
+        /**
+         * Decide Approval
+         * @description Approve or deny a pending remediation plan (blocks self-approval, stale, or hash mismatch).
+         */
         post: operations["decide_approval_api_v1_approvals__approval_id__post"];
         delete?: never;
         options?: never;
@@ -395,6 +410,97 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ml/anomalies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Anomalies
+         * @description Sessions ranked most-unusual first, scored by the tenant's active model.
+         */
+        get: operations["list_anomalies_api_v1_ml_anomalies_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ml/drift": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Drift */
+        get: operations["get_drift_api_v1_ml_drift_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ml/model": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Active Model Card */
+        get: operations["get_active_model_card_api_v1_ml_model_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ml/models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Models */
+        get: operations["list_models_api_v1_ml_models_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ml/models/{version}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Activate Model
+         * @description Roll the tenant forward/back to a registered, hash-verified model version (audited).
+         */
+        post: operations["activate_model_api_v1_ml_models__version__activate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/policies": {
         parameters: {
             query?: never;
@@ -456,7 +562,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Create Remediation Plan */
+        /**
+         * Create Remediation Plan
+         * @description Propose a scoped remediation plan with canonical plan_hash and pending approval.
+         */
         post: operations["create_remediation_plan_api_v1_remediation_plans_post"];
         delete?: never;
         options?: never;
@@ -471,7 +580,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Remediation Plan */
+        /**
+         * Get Remediation Plan
+         * @description Return tenant-scoped remediation plan details and canonical plan_hash.
+         */
         get: operations["get_remediation_plan_api_v1_remediation_plans__plan_id__get"];
         put?: never;
         post?: never;
@@ -490,7 +602,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Execute Remediation Plan */
+        /**
+         * Execute Remediation Plan
+         * @description Execute an approved remediation plan idempotently after revalidating hash and expiry.
+         */
         post: operations["execute_remediation_plan_api_v1_remediation_plans__plan_id__execute_post"];
         delete?: never;
         options?: never;
@@ -567,6 +682,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/risk/roadmap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Migration Roadmap
+         * @description RISK-03: dependency-aware phased roadmap derived from tenant evidence (proposes only).
+         */
+        get: operations["get_migration_roadmap_api_v1_risk_roadmap_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/scans": {
         parameters: {
             query?: never;
@@ -576,7 +711,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Create Scan */
+        /**
+         * Create Scan
+         * @description Authorized active TLS/STARTTLS probe (NET-02): scope + SSRF guarded, audited, async.
+         */
         post: operations["create_scan_api_v1_scans_post"];
         delete?: never;
         options?: never;
@@ -613,6 +751,23 @@ export interface paths {
         };
         /** Get Session */
         get: operations["get_session_api_v1_sessions__session_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sessions/{session_id}/anomaly": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Session Anomaly */
+        get: operations["get_session_anomaly_api_v1_sessions__session_id__anomaly_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -693,6 +848,11 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** ActivateModelRequest */
+        ActivateModelRequest: {
+            /** Reason */
+            reason: string;
+        };
         /** AgentEventResponse */
         AgentEventResponse: {
             /** Agent Name */
@@ -776,6 +936,19 @@ export interface components {
             status: string;
             /** Target Asset Ids */
             target_asset_ids?: string[];
+        };
+        /** AnomalyListResponse */
+        AnomalyListResponse: {
+            /** Counts */
+            counts?: {
+                [key: string]: number;
+            };
+            /** Items */
+            items: components["schemas"]["SessionAnomaly"][];
+            /** Model Version */
+            model_version: string;
+            /** Total */
+            total: number;
         };
         /** ApprovalDecisionRequest */
         ApprovalDecisionRequest: {
@@ -972,6 +1145,42 @@ export interface components {
             /** Unknown Fields */
             unknown_fields?: string[];
         };
+        /** DriftFeature */
+        DriftFeature: {
+            /** Feature */
+            feature: string;
+            /** Label */
+            label: string;
+            /** Observed */
+            observed: number;
+            /** Psi */
+            psi?: number | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "stable" | "watch" | "drift" | "no_data";
+        };
+        /** DriftResponse */
+        DriftResponse: {
+            /** Expected Benign Flag Rate */
+            expected_benign_flag_rate: number;
+            /** Features */
+            features?: components["schemas"]["DriftFeature"][];
+            /** Flag Rate */
+            flag_rate?: number | null;
+            /** Min Sessions */
+            min_sessions: number;
+            /** Model Version */
+            model_version: string;
+            /** Sessions Considered */
+            sessions_considered: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "stable" | "watch" | "drift" | "insufficient_data";
+        };
         /** EndpointPolicySnapshotResponse */
         EndpointPolicySnapshotResponse: {
             /**
@@ -1028,6 +1237,42 @@ export interface components {
             storage_locator: string;
             /** Timestamp */
             timestamp?: string | null;
+        };
+        /** FeatureDeviation */
+        FeatureDeviation: {
+            /** Baseline */
+            baseline?: number | null;
+            /**
+             * Baseline Kind
+             * @enum {string}
+             */
+            baseline_kind: "median" | "rate";
+            /** Baseline P05 */
+            baseline_p05?: number | null;
+            /** Baseline P95 */
+            baseline_p95?: number | null;
+            /** Description */
+            description: string;
+            /**
+             * Deviation
+             * @description Robust z (numeric) or rarity score (binary), capped at 10
+             */
+            deviation: number;
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "higher" | "lower" | "present" | "absent";
+            /** Feature */
+            feature: string;
+            /** Label */
+            label: string;
+            /** Ratio To Baseline */
+            ratio_to_baseline?: number | null;
+            /** Unit */
+            unit: string;
+            /** Value */
+            value: number;
         };
         /** FindingResponse */
         FindingResponse: {
@@ -1284,6 +1529,109 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** MigrationRoadmapResponse */
+        MigrationRoadmapResponse: {
+            /** Coverage */
+            coverage: {
+                [key: string]: number | boolean;
+            };
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Hndl Exposure Status */
+            hndl_exposure_status: string;
+            /** Invariants */
+            invariants: string[];
+            /** Phases */
+            phases: components["schemas"]["RoadmapPhase"][];
+            /** Roadmap Version */
+            roadmap_version: string;
+            /** Threat Scenarios Years */
+            threat_scenarios_years: number[];
+        };
+        /** ModelActivation */
+        ModelActivation: {
+            /** Activated At */
+            activated_at?: string | null;
+            /** Activated By */
+            activated_by?: string | null;
+            /** Previous Version */
+            previous_version?: string | null;
+            /** Reason */
+            reason: string;
+            /** Version */
+            version: string;
+        };
+        /** ModelCard */
+        ModelCard: {
+            activation: components["schemas"]["ModelActivation"];
+            /** Borderline Band */
+            borderline_band: number;
+            /** Feature Schema Version */
+            feature_schema_version: string;
+            /** Feature Set */
+            feature_set: string;
+            /** Features */
+            features: Record<string, unknown>[];
+            /** Intended Use */
+            intended_use: string;
+            /** Limitations */
+            limitations: string[];
+            /** Metrics */
+            metrics: Record<string, unknown>;
+            /** Min Coverage */
+            min_coverage: number;
+            /** Sha256 */
+            sha256: string;
+            /** Threshold */
+            threshold: number;
+            /** Training */
+            training: Record<string, unknown>;
+            /** Version */
+            version: string;
+            /** Views */
+            views: Record<string, unknown>[];
+        };
+        /** ModelListResponse */
+        ModelListResponse: {
+            /** Active Version */
+            active_version: string;
+            /** Models */
+            models: components["schemas"]["ModelVersionSummary"][];
+        };
+        /** ModelVersionSummary */
+        ModelVersionSummary: {
+            /**
+             * Active
+             * @default false
+             */
+            active?: boolean;
+            /** Feature Count */
+            feature_count: number;
+            /** Feature Set */
+            feature_set: string;
+            /** Sha256 */
+            sha256: string;
+            /** Summary */
+            summary: string;
+            /** Threshold */
+            threshold: number;
+            /** Trained On */
+            trained_on: string;
+            /** Version */
+            version: string;
+        };
+        /** MoscaScenario */
+        MoscaScenario: {
+            /** Exposed */
+            exposed: boolean;
+            /** Margin Years */
+            margin_years: number;
+            /** Threat Years Scenario */
+            threat_years_scenario: number;
+        };
         /** PaginatedResponse[AgentEventResponse] */
         PaginatedResponse_AgentEventResponse_: {
             /** Items */
@@ -1441,6 +1789,8 @@ export interface components {
         RemediationPlanResponse: {
             /** Actions */
             actions?: Record<string, unknown>[];
+            /** Approval Id */
+            approval_id?: string | null;
             /** Expected Effects */
             expected_effects?: string[];
             /**
@@ -1555,6 +1905,75 @@ export interface components {
             /** Overall Status */
             overall_status: string;
         };
+        /** RoadmapItem */
+        RoadmapItem: {
+            /** Action Id */
+            action_id: string;
+            /** Asset Ids */
+            asset_ids?: string[];
+            /** Assumptions */
+            assumptions?: string[];
+            /** Closes Rules */
+            closes_rules?: string[];
+            /** Controls */
+            controls?: string[];
+            /** Effort Estimate */
+            effort_estimate: string;
+            /** Evidence Ids */
+            evidence_ids?: string[];
+            /** Hostnames */
+            hostnames?: string[];
+            /** Migration Years Assumption */
+            migration_years_assumption: number;
+            /** Mosca Scenarios */
+            mosca_scenarios?: components["schemas"]["MoscaScenario"][];
+            /** Open Finding Ids */
+            open_finding_ids?: string[];
+            /** Owner Role */
+            owner_role: string;
+            /** Phase */
+            phase: number;
+            /** Prerequisites */
+            prerequisites?: components["schemas"]["RoadmapPrerequisite"][];
+            /** Priority Score */
+            priority_score: number;
+            /**
+             * Rank
+             * @default 0
+             */
+            rank?: number;
+            /** Rationale */
+            rationale?: string[];
+            /** Rollback */
+            rollback: string;
+            /**
+             * Status
+             * @description ready | blocked | completed
+             */
+            status: string;
+            /** Title */
+            title: string;
+        };
+        /** RoadmapPhase */
+        RoadmapPhase: {
+            /** Goal */
+            goal: string;
+            /** Items */
+            items?: components["schemas"]["RoadmapItem"][];
+            /** Name */
+            name: string;
+            /** Phase */
+            phase: number;
+        };
+        /** RoadmapPrerequisite */
+        RoadmapPrerequisite: {
+            /** Action Id */
+            action_id: string;
+            /** Satisfied */
+            satisfied: boolean;
+            /** Status */
+            status: string;
+        };
         /** ScanCreateRequest */
         ScanCreateRequest: {
             /** Asset Ids */
@@ -1569,6 +1988,68 @@ export interface components {
              * Format: uuid
              */
             scope_id: string;
+        };
+        /** SessionAnomaly */
+        SessionAnomaly: {
+            /** Asset Id */
+            asset_id?: string | null;
+            /** Borderline Band */
+            borderline_band: number;
+            /** Capture Id */
+            capture_id: string;
+            /** Coverage */
+            coverage: number;
+            /** Disclaimer */
+            disclaimer: string;
+            /** Driving View */
+            driving_view?: string | null;
+            /** Driving View Label */
+            driving_view_label?: string | null;
+            /** Feature Schema Version */
+            feature_schema_version: string;
+            /** Flagged */
+            flagged: boolean;
+            /** Margin */
+            margin?: number | null;
+            /** Missing Features */
+            missing_features?: string[];
+            /** Model Sha256 */
+            model_sha256: string;
+            /** Model Version */
+            model_version: string;
+            /** Observed At */
+            observed_at: string;
+            /** Protocol */
+            protocol: string;
+            /**
+             * Recommended Action
+             * @enum {string}
+             */
+            recommended_action: "request_more_evidence" | "collect_more_evidence" | "none";
+            /**
+             * Score
+             * @description Calibrated: share of the training baseline that is less unusual
+             */
+            score?: number | null;
+            /** Session Id */
+            session_id: string;
+            /** Stream Id */
+            stream_id: string;
+            /** Threshold */
+            threshold: number;
+            /** Top Deviations */
+            top_deviations?: components["schemas"]["FeatureDeviation"][];
+            /** Unobserved Features */
+            unobserved_features?: components["schemas"]["UnobservedFeature"][];
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "anomalous" | "borderline" | "normal" | "insufficient_evidence";
+            /** Verdict Reason */
+            verdict_reason: string;
+            /** View Scores */
+            view_scores?: components["schemas"]["ViewScore"][];
         };
         /** SessionDetail */
         SessionDetail: {
@@ -1638,6 +2119,15 @@ export interface components {
             /** Visibility */
             visibility: string;
         };
+        /** UnobservedFeature */
+        UnobservedFeature: {
+            /** Baseline Presence Rate */
+            baseline_presence_rate: number;
+            /** Feature */
+            feature: string;
+            /** Label */
+            label: string;
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -1681,6 +2171,20 @@ export interface components {
             verdict: string;
             /** Verifier Actor */
             verifier_actor: string;
+        };
+        /** ViewScore */
+        ViewScore: {
+            /** Label */
+            label: string;
+            /**
+             * Novel Value
+             * @default false
+             */
+            novel_value?: boolean;
+            /** Score */
+            score: number;
+            /** View */
+            view: string;
         };
     };
     responses: never;
@@ -1796,6 +2300,7 @@ export interface operations {
         parameters: {
             query?: {
                 since_seq?: number;
+                limit?: number;
             };
             header?: never;
             path: {
@@ -2480,6 +2985,134 @@ export interface operations {
             };
         };
     };
+    list_anomalies_api_v1_ml_anomalies_get: {
+        parameters: {
+            query?: {
+                capture_id?: string | null;
+                verdict?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnomalyListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_drift_api_v1_ml_drift_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DriftResponse"];
+                };
+            };
+        };
+    };
+    get_active_model_card_api_v1_ml_model_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelCard"];
+                };
+            };
+        };
+    };
+    list_models_api_v1_ml_models_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelListResponse"];
+                };
+            };
+        };
+    };
+    activate_model_api_v1_ml_models__version__activate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                version: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActivateModelRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelActivation"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_policies_api_v1_policies_get: {
         parameters: {
             query?: {
@@ -2859,6 +3492,38 @@ export interface operations {
             };
         };
     };
+    get_migration_roadmap_api_v1_risk_roadmap_get: {
+        parameters: {
+            query?: {
+                /** @description Use ML anomaly flags as an evidence-collection cue */
+                include_ml?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MigrationRoadmapResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     create_scan_api_v1_scans_post: {
         parameters: {
             query?: never;
@@ -2948,6 +3613,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SessionDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_session_anomaly_api_v1_sessions__session_id__anomaly_get: {
+        parameters: {
+            query?: {
+                model_version?: string | null;
+            };
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionAnomaly"];
                 };
             };
             /** @description Validation Error */

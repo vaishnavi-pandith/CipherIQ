@@ -22,6 +22,7 @@ const RemediationPage = page(() => import("@/pages/RemediationPage"), "Remediati
 const MailPage = page(() => import("@/pages/MailPage"), "MailPage");
 const ReportsPage = page(() => import("@/pages/ReportsPage"), "ReportsPage");
 const AdminPage = page(() => import("@/pages/AdminPage"), "AdminPage");
+const MlPage = page(() => import("@/pages/MlPage"), "MlPage");
 
 function NotFound() {
   return (
@@ -50,6 +51,7 @@ export function AppRoutes() {
         <Route path="/agents" element={<AgentsPage />} />
         <Route path="/remediation" element={<RemediationPage />} />
         <Route path="/mail" element={<MailPage />} />
+        <Route path="/ml" element={<MlPage />} />
         <Route path="/reports" element={<ReportsPage />} />
         <Route path="/admin" element={<AdminPage />} />
         <Route path="*" element={<NotFound />} />

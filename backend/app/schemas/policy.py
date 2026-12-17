@@ -43,6 +43,7 @@ class RemediationPlanResponse(BaseModel):
     plan_hash: str
     status: str
     expires_at: datetime
+    approval_id: UUID | None = None
 
 
 class ApprovalDecisionRequest(BaseModel):

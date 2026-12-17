@@ -3,9 +3,13 @@
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, Header
+from sqlalchemy.orm import Session
 
 from app.auth.rbac import AuthContext, require_roles
+from app.core.database import get_db
 from app.core.errors import AppError
+from app.models.tables import Approval, Job
+from app.policies.remediation import RemediationGateway
 from app.schemas.common import JobAcceptedResponse
 from app.schemas.policy import (
     ApprovalDecisionRequest,
@@ -16,32 +20,73 @@ from app.schemas.policy import (
 )
 
 router = APIRouter(tags=["remediation"])
+_gateway = RemediationGateway()
 
 
 @router.post("/remediation/plans", status_code=202, response_model=JobAcceptedResponse)
 def create_remediation_plan(
     body: RemediationPlanCreateRequest,
-    _idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
-    _auth: AuthContext = Depends(require_roles("analyst")),
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+    auth: AuthContext = Depends(require_roles("analyst")),
+    db: Session = Depends(get_db),
 ) -> JobAcceptedResponse:
-    _ = body
-    job_id = uuid4()
+    """Propose a scoped remediation plan with canonical plan_hash and pending approval."""
+    plan, _approval = _gateway.create_plan(
+        db,
+        tenant_id=auth.tenant_id,
+        actor_id=auth.actor_id,
+        correlation_id=auth.request_id,
+        finding_ids=body.finding_ids,
+        target_asset_ids=body.target_asset_ids,
+    )
+    job = Job(
+        id=uuid4(),
+        tenant_id=auth.tenant_id,
+        kind="remediation_plan",
+        status="completed",
+        progress=100,
+        attempts=1,
+        idempotency_key=idempotency_key,
+        resource_id=plan.id,
+    )
+    db.add(job)
+    db.commit()
     return JobAcceptedResponse(
-        job_id=job_id,
-        status="queued",
-        status_url=f"/api/v1/jobs/{job_id}",
+        job_id=job.id,
+        status="completed",
+        status_url=f"/api/v1/remediation/plans/{plan.id}",
     )
 
 
 @router.get("/remediation/plans/{plan_id}", response_model=RemediationPlanResponse)
 def get_remediation_plan(
     plan_id: UUID,
-    _auth: AuthContext = Depends(require_roles("operator", "approver")),
+    auth: AuthContext = Depends(require_roles("analyst", "operator", "approver", "auditor", "admin")),
+    db: Session = Depends(get_db),
 ) -> RemediationPlanResponse:
-    raise AppError(
-        status_code=404,
-        code="PLAN_NOT_FOUND",
-        message=f"Remediation plan {plan_id} not found",
+    """Return tenant-scoped remediation plan details and canonical plan_hash."""
+    plan = _gateway.get_plan(db, tenant_id=auth.tenant_id, plan_id=plan_id)
+    effects = [
+        f"{a.get('action_type')} -> {a.get('profile') or a.get('min_tls_version') or 'hardened'}"
+        for a in plan.actions
+    ]
+    approval_id = (
+        db.query(Approval.id)
+        .filter(Approval.tenant_id == auth.tenant_id, Approval.plan_id == plan.id)
+        .order_by(Approval.created_at.desc())
+        .scalar()
+    )
+    return RemediationPlanResponse(
+        id=plan.id,
+        target_asset_ids=[UUID(x) for x in plan.target_asset_ids],
+        finding_ids=[UUID(x) for x in plan.finding_ids],
+        actions=list(plan.actions),
+        expected_effects=effects,
+        policy_version=plan.policy_version,
+        plan_hash=plan.plan_hash,
+        status=plan.status,
+        expires_at=plan.expires_at,
+        approval_id=approval_id,
     )
 
 
@@ -50,13 +95,27 @@ def decide_approval(
     approval_id: UUID,
     body: ApprovalDecisionRequest,
     _idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
-    _auth: AuthContext = Depends(require_roles("approver")),
+    auth: AuthContext = Depends(require_roles("approver")),
+    db: Session = Depends(get_db),
 ) -> ApprovalRecordResponse:
-    _ = body
-    raise AppError(
-        status_code=404,
-        code="APPROVAL_NOT_FOUND",
-        message=f"Approval {approval_id} not found",
+    """Approve or deny a pending remediation plan (blocks self-approval, stale, or hash mismatch)."""
+    approval = _gateway.decide_approval(
+        db,
+        auth=auth,
+        approval_id=approval_id,
+        body=body,
+    )
+    db.commit()
+    db.refresh(approval)
+    return ApprovalRecordResponse(
+        id=approval.id,
+        plan_id=approval.plan_id,
+        plan_hash=approval.plan_hash,
+        actor_id=approval.actor_id,
+        decision=approval.decision,
+        reason=approval.reason,
+        expires_at=approval.expires_at,
+        created_at=approval.created_at,
     )
 
 
@@ -64,13 +123,33 @@ def decide_approval(
 def execute_remediation_plan(
     plan_id: UUID,
     body: PlanExecuteRequest,
-    _idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
-    _auth: AuthContext = Depends(require_roles("operator", "endpoint")),
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+    auth: AuthContext = Depends(require_roles("operator", "endpoint")),
+    db: Session = Depends(get_db),
 ) -> JobAcceptedResponse:
-    _ = (plan_id, body)
-    job_id = uuid4()
+    """Execute an approved remediation plan idempotently after revalidating hash and expiry."""
+    idem = idempotency_key or f"exec:{plan_id}:{body.approval_id}:{body.plan_hash[:16]}"
+    execution = _gateway.execute_plan(
+        db,
+        auth=auth,
+        plan_id=plan_id,
+        body=body,
+        idempotency_key=idem,
+    )
+    job = Job(
+        id=uuid4(),
+        tenant_id=auth.tenant_id,
+        kind="remediation_execute",
+        status="completed",
+        progress=100,
+        attempts=1,
+        idempotency_key=idem,
+        resource_id=execution.id,
+    )
+    db.add(job)
+    db.commit()
     return JobAcceptedResponse(
-        job_id=job_id,
-        status="queued",
-        status_url=f"/api/v1/jobs/{job_id}",
+        job_id=job.id,
+        status="completed",
+        status_url=f"/api/v1/remediation/plans/{plan_id}",
     )

@@ -215,7 +215,7 @@ export function createMockServer(options: { latencyMs?: number; agentStepMs?: nu
     // ---- Agents, remediation, approvals, execution, verification (Sprint 2, Dev 2 routes) ----
     ...sprint2.routes,
 
-    // ---- Reporting, audit logs, health (Sprint 3, Dev 3 routes) ----
+    // ---- Reporting, audit logs, ML, roadmap & health (Sprint 3 routes) ----
     ...sprint3.routes,
 
     "GET /health/ready": {

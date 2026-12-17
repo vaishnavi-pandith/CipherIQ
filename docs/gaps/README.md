@@ -23,6 +23,8 @@ Severity: **Blocker** stops a demo or eval step in live mode. **High** risks wro
 | [GAP-015](GAP-015-approval-execution-contract.md) | Approval ID discovery, approval readback and rollback missing from the contract | High | Dev 2 (+ Dev 1 review) | approve → execute after reload; rollback | Open (jobs role fixed, pending review) |
 | [GAP-016](GAP-016-agent-event-contract.md) | Agent event fields are free strings; WebSocket token sent in the URL | High | Dev 2 (+ Dev 3) | reliable live agent graph | Open |
 | [GAP-017](GAP-017-mail-bridge-not-implemented.md) | Local mail bridge contract proposed, not implemented | Blocker | Dev 1 (+ Dev 3) | live `/mail`, S08/S09 | Open |
+| [GAP-018](GAP-018-dev1-sprint3-unexecuted.md) | Dev 1 Sprint 3 backend (ML API, probe, roadmap) not run against Postgres/Docker | Blocker | Dev 1 + Dev 2 (review) | Eval 3 live `/ml`, probe, roadmap | Open |
+| [GAP-019](GAP-019-crypto-benchmark-not-run.md) | Crypto/mail overhead benchmark written but not run (needs liboqs) | High | Dev 1 | `QA-02` crypto numbers | Open |
 
 ## Adding a gap
 
