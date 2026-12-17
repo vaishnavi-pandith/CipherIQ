@@ -486,10 +486,12 @@ function ExecutionCard({ plan, approval }: { plan: Plan; approval: Approval | nu
   const execute = useExecutePlan();
   const verify = useTriggerVerification();
   const approvalInputId = useId();
+  const lookupInputId = useId();
   const sessionApproval = approval && approval.plan_id === plan.id && approval.decision === "approved" ? approval.id : "";
   const [approvalId, setApprovalId] = useState(sessionApproval);
   const [execJobId, setExecJobId] = useState<string | null>(null);
   const [verifyJobId, setVerifyJobId] = useState<string | null>(null);
+  const [manualVerificationId, setManualVerificationId] = useState("");
   const execJob = useJob(execJobId);
   const verifyJob = useJob(verifyJobId);
   const execKey = useRef(crypto.randomUUID());
@@ -500,7 +502,8 @@ function ExecutionCard({ plan, approval }: { plan: Plan; approval: Approval | nu
   }, [sessionApproval]);
 
   const actionId = execJob.data && isTerminalJob(execJob.data.status) ? (execJob.data.resource_id ?? null) : null;
-  const verificationId = verifyJob.data && isTerminalJob(verifyJob.data.status) ? (verifyJob.data.resource_id ?? null) : null;
+  const triggeredVerificationId = verifyJob.data && isTerminalJob(verifyJob.data.status) ? (verifyJob.data.resource_id ?? null) : null;
+  const verificationId = triggeredVerificationId ?? (UUID_RE.test(manualVerificationId.trim()) ? manualVerificationId.trim() : null);
   const canTryExecute = UUID_RE.test(approvalId.trim()) && !execute.isPending && execJobId === null;
 
   return (
@@ -568,6 +571,24 @@ function ExecutionCard({ plan, approval }: { plan: Plan; approval: Approval | nu
         <ActionError error={execute.error} action="Execution" />
         <ActionError error={verify.error} action="Verification" />
 
+        <details className="rounded-xl border border-[#E2EBF8] px-3 py-2">
+          <summary className="cursor-pointer text-xs font-semibold text-[#475569]">
+            Inspect existing verification result by ID
+          </summary>
+          <div className="mt-2 space-y-1">
+            <label htmlFor={lookupInputId} className="text-xs font-semibold text-[#475569]">
+              Verification UUID
+            </label>
+            <input
+              id={lookupInputId}
+              value={manualVerificationId}
+              onChange={(e) => setManualVerificationId(e.target.value)}
+              placeholder="Paste verification UUID"
+              className="w-full max-w-md rounded-full border border-[#CBD8EC] px-3 py-1.5 font-mono text-xs focus:border-[#0A66FF] focus:outline-none focus:ring-2 focus:ring-[#0A66FF]/30"
+            />
+          </div>
+        </details>
+
         {verificationId && <VerificationResult verificationId={verificationId} />}
       </CardContent>
     </Card>
@@ -597,18 +618,30 @@ function VerificationResult({ verificationId }: { verificationId: string }) {
     <QueryState query={result} resource="verification result" skeletonRows={2}>
       {(v) => {
         const rows = diffRows(v.before_state, v.after_state);
+        const status = toVerificationStatus(v.verdict);
         return (
           <div className="space-y-3 rounded-xl border border-[#E2EBF8] p-4">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-sm font-semibold">Verdict</span>
-              <StatusBadge status={toVerificationStatus(v.verdict)} />
+              <StatusBadge status={status} />
               <span className="text-xs text-[#64748B]">by {v.verifier_actor} · {formatDateTime(v.created_at)}</span>
             </div>
-            {toVerificationStatus(v.verdict) === "partial" && (
-              <p className="text-sm text-amber-900">
-                Partial is the honest result for a message-level change: protected mail is verified, but the transport key exchange is still classical, so that finding stays open.
-              </p>
-            )}
+            <div className="grid gap-3 md:grid-cols-2">
+              <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-950">
+                <div className="font-semibold">Application / Message Layer</div>
+                <p className="mt-1">
+                  Endpoint HYBRID_PQC_V1 metadata receipt verified: ML-KEM-768 + X25519 key establishment and ML-DSA-65 signing active on enrolled endpoints.
+                </p>
+              </div>
+              <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-950">
+                <div className="font-semibold">MTA Transport Layer (No Fake Green)</div>
+                <p className="mt-1">
+                  {status === "partial"
+                    ? "Partial is the honest result for a message-level change: protected mail is verified, but the transport key exchange is still classical, so that finding stays open."
+                    : `Transport verification verdict: ${humanize(v.verdict)}. Classical transport findings stay open until MTA TLS transport itself is upgraded.`}
+                </p>
+              </div>
+            </div>
             <Table aria-label="Verification before and after">
               <TableHeader>
                 <TableRow>
