@@ -9,6 +9,12 @@ Do not hand-edit `openapi.json`; regenerate it whenever backend schemas or route
 
 ## Contract change log
 
+### 2026-12-17 — Sprint 2 console (Dev 3, branch `dev3/sprint2-agents-remediation-mail`)
+
+- **New, proposed:** [endpoint-bridge.md](endpoint-bridge.md) is the contract for the local Alice/Bob mail bridge (`127.0.0.1:8101` and `:8102`). Dev 1 implements it, and the TS mirror is `frontend/src/types/bridge.ts`. It is not part of `openapi.json`, because the central API never handles mail content.
+- **`openapi.json` is unchanged.** The console uses the existing agent, remediation, approval and verification routes. The gaps it found are in [GAP-015](../docs/gaps/GAP-015-approval-execution-contract.md) (approval ID discovery and rollback) and [GAP-016](../docs/gaps/GAP-016-agent-event-contract.md) (event enums and WebSocket auth).
+- **RBAC change with no schema change:** `GET /jobs/{id}` now allows `operator` as well as `analyst`, so operators can follow the execution and verification jobs they start. This needs Dev 1's review.
+
 ### 2026-12-17 — Sprint 1 contract gaps (Dev 3, branch `dev3/sprint1-contract-gaps`)
 
 Additive only: no existing field, path or response shape was removed or renamed. The React console needed these for Sprint 1 pages (`UI-01`, `UI-02`). The stubs return empty or validated responses; **route owners implement the real behaviour**.

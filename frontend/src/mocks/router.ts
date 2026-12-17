@@ -9,53 +9,13 @@ import type { Middleware } from "openapi-fetch";
 import type { Schemas } from "@/api/client";
 import type { DemoRole, DemoTenant } from "@/stores/authStore";
 import { sha256Hex } from "@/lib/pcap";
-import { createFixtures, type TenantFixtures } from "./fixtures";
-
-type Query = Record<string, unknown>;
-
-interface Ctx {
-  request: Request;
-  query: Query;
-  path: Record<string, string>;
-  tenant: DemoTenant;
-  role: DemoRole;
-  db: TenantFixtures;
-}
-
-interface Route {
-  /** null = no auth required */
-  roles: readonly string[] | null;
-  handle: (ctx: Ctx) => Response | Promise<Response>;
-}
+import { createFixtures } from "./fixtures";
+import { errorResponse, filterBy, json, paginate, type JobRecord, type Query, type Route } from "./http";
+import { createSprint2Mocks } from "./sprint2";
 
 const READERS = ["viewer", "analyst", "operator", "auditor", "admin"] as const;
 const ANALYST = ["analyst"] as const;
 const MOCK_TOKEN_PREFIX = "mock.";
-
-const json = (status: number, body: unknown) =>
-  new Response(JSON.stringify(body), {
-    status,
-    headers: { "Content-Type": "application/json", "X-Mock": "synthetic" },
-  });
-
-let requestSeq = 0;
-const errorResponse = (status: number, code: string, message: string) =>
-  json(status, { error: { code, message, request_id: `mock-req-${++requestSeq}`, retryable: false } });
-
-function paginate<T>(items: T[], query: Query): { items: T[]; next_cursor: string | null; total: number } {
-  const limit = Math.min(Math.max(Number(query.limit ?? 50), 1), 200);
-  const offset = query.cursor ? Number(query.cursor) : 0;
-  const page = items.slice(offset, offset + limit);
-  const next = offset + limit < items.length ? String(offset + limit) : null;
-  return { items: page, next_cursor: next, total: items.length };
-}
-
-/** Keep items whose field equals the query value for every provided filter. */
-function filterBy<T extends object>(items: T[], query: Query, fields: (keyof T & string)[]): T[] {
-  return items.filter((item) =>
-    fields.every((f) => query[f] === undefined || query[f] === "" || String(item[f]) === String(query[f])),
-  );
-}
 
 export const GRAPH_TEMPLATES: Schemas["GraphTemplateDescriptor"][] = [
   { template_id: "asset_exposure_paths", title: "Asset exposure paths", description: "Sessions an asset handled, the algorithms negotiated, and linked vulnerabilities/standards.", required_params: ["asset_id"], path_pattern: "Asset-[:HANDLES]->NetworkSession-[:NEGOTIATES]->CryptoAlgorithm-[:AFFECTED_BY|MIGRATES_TO]->Vulnerability|Standard", default_max_depth: 3 },
@@ -72,10 +32,11 @@ export interface MockServer {
   reset: () => void;
 }
 
-export function createMockServer(options: { latencyMs?: number } = {}): MockServer {
+export function createMockServer(options: { latencyMs?: number; agentStepMs?: number } = {}): MockServer {
   const latencyMs = options.latencyMs ?? 250;
   let db = createFixtures();
-  let jobs = new Map<string, { polls: number; captureId: string; tenant: DemoTenant }>();
+  let jobs = new Map<string, JobRecord>();
+  const sprint2 = createSprint2Mocks({ jobs: () => jobs, agentStepMs: options.agentStepMs ?? 1100 });
 
   const routes: Record<string, Route> = {
     "POST /api/v1/auth/dev-token": {
@@ -131,7 +92,13 @@ export function createMockServer(options: { latencyMs?: number } = {}): MockServ
           id: captureId, scope_id: scopeId, filename, sha256, size_bytes: file.size,
           status: "processing", visibility: "unknown", created_at: new Date().toISOString(),
         });
-        jobs.set(jobId, { polls: 0, captureId, tenant });
+        jobs.set(jobId, {
+          polls: 0, tenant, kind: "capture_ingest", resourceId: captureId,
+          onDone: () => {
+            const cap = db.captures.find((c) => c.id === captureId);
+            if (cap) cap.status = "completed";
+          },
+        });
         const res: Schemas["CaptureAcceptedResponse"] = {
           capture_id: captureId, job_id: jobId, sha256, status: "accepted", status_url: `/api/v1/jobs/${jobId}`,
         };
@@ -139,20 +106,21 @@ export function createMockServer(options: { latencyMs?: number } = {}): MockServ
       },
     },
     "GET /api/v1/jobs/{job_id}": {
-      roles: ANALYST,
-      handle: ({ path, tenant, db }) => {
+      // Mirrors backend captures.py: analyst + operator (operator polls execution/verification jobs).
+      roles: ["analyst", "operator"],
+      handle: ({ path, tenant }) => {
         const job = jobs.get(path.job_id);
         if (!job || job.tenant !== tenant) return errorResponse(404, "JOB_NOT_FOUND", `Job ${path.job_id} not found`);
         job.polls += 1;
         const progress = Math.min(job.polls * 34, 100);
         const done = progress >= 100;
-        if (done) {
-          const cap = db.captures.find((c) => c.id === job.captureId);
-          if (cap) cap.status = "completed";
+        if (done && !job.done) {
+          job.done = true;
+          job.onDone?.();
         }
         const res: Schemas["JobStatusResponse"] = {
-          id: path.job_id, kind: "capture_ingest", status: done ? "succeeded" : "running", progress,
-          error_code: null, resource_id: done ? job.captureId : null, updated_at: new Date().toISOString(),
+          id: path.job_id, kind: job.kind, status: done ? "succeeded" : "running", progress,
+          error_code: null, resource_id: done ? job.resourceId : null, updated_at: new Date().toISOString(),
         };
         return json(200, res);
       },
@@ -242,6 +210,9 @@ export function createMockServer(options: { latencyMs?: number } = {}): MockServ
     },
     "GET /api/v1/policies": { roles: READERS, handle: ({ db, query }) => json(200, paginate(db.policies, query)) },
 
+    // ---- Agents, remediation, approvals, execution, verification (Sprint 2, Dev 2 routes) ----
+    ...sprint2.routes,
+
     "GET /health/ready": {
       roles: null,
       handle: () => json(200, { status: "ok", version: "mock", details: { mode: "synthetic-mock" } }),
@@ -287,6 +258,7 @@ export function createMockServer(options: { latencyMs?: number } = {}): MockServ
     reset: () => {
       db = createFixtures();
       jobs = new Map();
+      sprint2.reset();
     },
   };
 }

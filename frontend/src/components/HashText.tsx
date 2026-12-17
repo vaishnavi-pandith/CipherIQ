@@ -15,7 +15,7 @@ export function HashText({ value, chars = 12, label = "hash" }: { value: string;
     }
   };
   return (
-    <span className="inline-flex items-center gap-1 rounded-md bg-[#EEF4FF] px-2 py-0.5 font-mono text-xs font-medium text-[#0A66FF]">
+    <span className="inline-flex items-center gap-1 rounded-md bg-[#EEF4FF] px-2 py-0.5 font-mono text-xs font-medium text-[#0047B3]">
       <span title={value}>
         {shortHash(value, chars)}
         <span className="sr-only"> (full {label}: {value})</span>

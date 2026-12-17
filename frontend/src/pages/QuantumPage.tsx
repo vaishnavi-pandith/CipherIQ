@@ -281,7 +281,7 @@ function ReadinessPanel({ readiness }: { readiness: Schemas["QuantumReadinessRes
               {roadmap.map((phase) => (
                 <li key={phase.phase} className="rounded-xl border border-[#E2EBF8] bg-[#F8FAFF] p-3.5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-md bg-[#0A66FF]/10 px-2 py-0.5 font-mono text-xs font-semibold text-[#0A66FF]">{phase.phase}</span>
+                    <span className="rounded-md bg-[#0A66FF]/10 px-2 py-0.5 font-mono text-xs font-semibold text-[#0047B3]">{phase.phase}</span>
                     <span className="text-sm font-semibold text-[#0B1A33]">{phase.title}</span>
                     <span className="text-xs font-medium uppercase tracking-wide text-[#64748B]">· {phase.priority}</span>
                   </div>

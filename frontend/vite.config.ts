@@ -16,7 +16,7 @@ export default defineConfig({
   },
   // Pre-bundle heavy page deps so the dev server does not re-optimize and reload mid-session.
   optimizeDeps: {
-    include: ["cytoscape", "recharts", "@radix-ui/react-dialog", "@radix-ui/react-tabs"],
+    include: ["cytoscape", "recharts", "@xyflow/react", "@radix-ui/react-dialog", "@radix-ui/react-tabs"],
   },
   preview: {
     port: 4173,
@@ -28,6 +28,8 @@ export default defineConfig({
     proxy: {
       "/api": { target: API_PROXY_TARGET, changeOrigin: false },
       "/health": { target: API_PROXY_TARGET, changeOrigin: false },
+      // Agent run event stream (docs/specs/events.md); mounted at the root, not under /api/v1.
+      "/ws": { target: API_PROXY_TARGET, changeOrigin: false, ws: true },
     },
   },
   test: {
