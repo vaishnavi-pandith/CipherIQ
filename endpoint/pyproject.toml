@@ -23,6 +23,7 @@ dev = [
 [tool.setuptools.packages.find]
 where = ["."]
 include = [
+  "bridge*",
   "crypto_engine*",
   "key_management*",
   "smtp_proxy*",

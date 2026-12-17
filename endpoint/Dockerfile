@@ -32,4 +32,6 @@ COPY . .
 
 RUN python selftest.py
 
-CMD ["python", "selftest.py"]
+EXPOSE 8101 8102 1025 1026
+
+CMD ["sh", "-c", "uvicorn bridge.api:app --host 0.0.0.0 --port ${ENDPOINT_BRIDGE_PORT:-8101}"]
