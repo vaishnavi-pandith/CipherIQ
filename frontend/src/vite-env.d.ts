@@ -7,6 +7,10 @@ interface ImportMetaEnv {
   readonly VITE_USE_MOCKS?: string;
   /** Live-mode lab scope UUID for capture upload until GET /scopes exists (docs/gaps/GAP-001). */
   readonly VITE_LAB_SCOPE_ID?: string;
+  /** Alice's local endpoint bridge (loopback only), default http://127.0.0.1:8101. */
+  readonly VITE_BRIDGE_ALICE_URL?: string;
+  /** Bob's local endpoint bridge (loopback only), default http://127.0.0.1:8102. */
+  readonly VITE_BRIDGE_BOB_URL?: string;
 }
 
 interface ImportMeta {

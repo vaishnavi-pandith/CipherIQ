@@ -18,12 +18,12 @@ const QuantumPage = page(() => import("@/pages/QuantumPage"), "QuantumPage");
 const GraphPage = page(() => import("@/pages/GraphPage"), "GraphPage");
 const KeysPage = page(() => import("@/pages/KeysPage"), "KeysPage");
 const PoliciesPage = page(() => import("@/pages/PoliciesPage"), "PoliciesPage");
+const AgentsPage = page(() => import("@/pages/AgentsPage"), "AgentsPage");
+const RemediationPage = page(() => import("@/pages/RemediationPage"), "RemediationPage");
+const MailPage = page(() => import("@/pages/MailPage"), "MailPage");
 
 /** Pages delivered in later sprints (team-execution-plan.md). */
 const LATER_PAGES = [
-  { path: "/agents", title: "Agent Orchestration", sprint: "Sprint 2", description: "Live 6-agent LangGraph execution graph and redacted tool call stream." },
-  { path: "/remediation", title: "Remediation & Approvals", sprint: "Sprint 2", description: "Exact plan_hash inspection, human approval/denial gate, and before/after verification." },
-  { path: "/mail", title: "Secure Mail Bridge", sprint: "Sprint 2", description: "Local endpoint compose and inbox integration (127.0.0.1:8101/8102); never central plaintext." },
   { path: "/reports", title: "Forensic Reports", sprint: "Sprint 3", description: "Immutable assessment snapshots exported as JSON, HTML, and WeasyPrint PDF." },
   { path: "/admin", title: "Administration & Audit", sprint: "Sprint 3", description: "Authorized scopes, system readiness, and append-only audit logs." },
 ];
@@ -52,6 +52,9 @@ export function AppRoutes() {
         <Route path="/graph" element={<GraphPage />} />
         <Route path="/keys" element={<KeysPage />} />
         <Route path="/policies" element={<PoliciesPage />} />
+        <Route path="/agents" element={<AgentsPage />} />
+        <Route path="/remediation" element={<RemediationPage />} />
+        <Route path="/mail" element={<MailPage />} />
         {LATER_PAGES.map((p) => (
           <Route key={p.path} path={p.path} element={<PlaceholderPage title={p.title} route={p.path} description={`${p.description} (${p.sprint})`} />} />
         ))}

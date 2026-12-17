@@ -19,6 +19,10 @@ Severity: **Blocker** stops a demo or eval step in live mode. **High** risks wro
 | [GAP-011](GAP-011-policies-pagination.md) | `GET /policies` pages by `offset`, not `cursor` like the other lists | Low | Dev 2 | none (lab-sized lists) | Partially resolved |
 | [GAP-013](GAP-013-undeclared-backend-deps.md) | `cryptography` and `numpy` are imported but not declared in `backend/pyproject.toml` | Blocker | Dev 2 | clean installs: Docker backend image, CI backend job |  Open |
 | [GAP-012](GAP-012-live-mode-unverified.md) | Console never run against the live backend in Docker | Blocker | Dev 2 (review) + Dev 3 | Eval 1 live demo | Open |
+| [GAP-014](GAP-014-sprint2-pages-mock-only.md) | Sprint 2 pages (`/agents`, `/remediation`, `/mail`) verified in mock mode only | Blocker | Dev 2 + Dev 1 + Dev 3 | Eval 2 live demo | Open |
+| [GAP-015](GAP-015-approval-execution-contract.md) | Approval ID discovery, approval readback and rollback missing from the contract | High | Dev 2 (+ Dev 1 review) | approve → execute after reload; rollback | Open (jobs role fixed, pending review) |
+| [GAP-016](GAP-016-agent-event-contract.md) | Agent event fields are free strings; WebSocket token sent in the URL | High | Dev 2 (+ Dev 3) | reliable live agent graph | Open |
+| [GAP-017](GAP-017-mail-bridge-not-implemented.md) | Local mail bridge contract proposed, not implemented | Blocker | Dev 1 (+ Dev 3) | live `/mail`, S08/S09 | Open |
 
 ## Adding a gap
 

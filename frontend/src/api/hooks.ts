@@ -220,3 +220,105 @@ export function usePolicies() {
     },
   });
 }
+
+// ---- Agents (Sprint 2, Dev 2 routes) --------------------------------------------------------
+
+/** Start a LangGraph run. The Idempotency-Key makes a double click return the same run. */
+export function useStartAgentRun() {
+  return useMutation({
+    mutationFn: ({ body, idempotencyKey }: { body: Schemas["AgentRunCreateRequest"]; idempotencyKey: string }) =>
+      unwrap(api.POST("/api/v1/agents/runs", { params: { header: { "Idempotency-Key": idempotencyKey } }, body })),
+  });
+}
+
+/** Run detail, polled every 2 s until the run is terminal (stage, budget, plan IDs). */
+export function useAgentRun(runId: string | null, isTerminal: (run: Schemas["AgentRunDetailResponse"] | undefined) => boolean) {
+  const key = useScopedKey("agent-run", runId);
+  return useQuery({
+    queryKey: key,
+    enabled: Boolean(runId),
+    queryFn: () => unwrap(api.GET("/api/v1/agents/runs/{run_id}", { params: { path: { run_id: runId! } } })),
+    refetchInterval: (query) => (isTerminal(query.state.data) ? false : 2000),
+    staleTime: 0,
+  });
+}
+
+export function useCancelAgentRun(runId: string | null) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (reason: string) =>
+      unwrap(api.POST("/api/v1/agents/runs/{run_id}/cancel", { params: { path: { run_id: runId! } }, body: { reason } })),
+    onSuccess: (run) => {
+      void queryClient.invalidateQueries({ predicate: (q) => q.queryKey.includes("agent-run") && q.queryKey.includes(run.id) });
+    },
+  });
+}
+
+// ---- Remediation, approval & execution gateway (Sprint 2, Dev 2 routes) ---------------------
+
+export function useRemediationPlan(planId: string | null) {
+  const key = useScopedKey("remediation-plan", planId);
+  return useQuery({
+    queryKey: key,
+    enabled: Boolean(planId),
+    retry: false,
+    queryFn: () => unwrap(api.GET("/api/v1/remediation/plans/{plan_id}", { params: { path: { plan_id: planId! } } })),
+  });
+}
+
+export function useCreateRemediationPlan() {
+  return useMutation({
+    mutationFn: ({ body, idempotencyKey }: { body: Schemas["RemediationPlanCreateRequest"]; idempotencyKey: string }) =>
+      unwrap(api.POST("/api/v1/remediation/plans", { params: { header: { "Idempotency-Key": idempotencyKey } }, body })),
+  });
+}
+
+/** Approve or deny the exact plan_hash the approver inspected. The server rejects stale hashes (409). */
+export function useDecideApproval() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ approvalId, body, idempotencyKey }: { approvalId: string; body: Schemas["ApprovalDecisionRequest"]; idempotencyKey: string }) =>
+      unwrap(
+        api.POST("/api/v1/approvals/{approval_id}", {
+          params: { path: { approval_id: approvalId }, header: { "Idempotency-Key": idempotencyKey } },
+          body,
+        }),
+      ),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ predicate: (q) => q.queryKey.includes("remediation-plan") });
+    },
+  });
+}
+
+export function useExecutePlan() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ planId, body, idempotencyKey }: { planId: string; body: Schemas["PlanExecuteRequest"]; idempotencyKey: string }) =>
+      unwrap(
+        api.POST("/api/v1/remediation/plans/{plan_id}/execute", {
+          params: { path: { plan_id: planId }, header: { "Idempotency-Key": idempotencyKey } },
+          body,
+        }),
+      ),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ predicate: (q) => q.queryKey.includes("remediation-plan") });
+    },
+  });
+}
+
+export function useTriggerVerification() {
+  return useMutation({
+    mutationFn: ({ body, idempotencyKey }: { body: Schemas["VerificationCreateRequest"]; idempotencyKey: string }) =>
+      unwrap(api.POST("/api/v1/verification", { params: { header: { "Idempotency-Key": idempotencyKey } }, body })),
+  });
+}
+
+export function useVerification(verificationId: string | null) {
+  const key = useScopedKey("verification", verificationId);
+  return useQuery({
+    queryKey: key,
+    enabled: Boolean(verificationId),
+    queryFn: () =>
+      unwrap(api.GET("/api/v1/verification/{verification_id}", { params: { path: { verification_id: verificationId! } } })),
+  });
+}

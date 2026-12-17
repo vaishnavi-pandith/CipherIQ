@@ -168,7 +168,8 @@ def create_scan(
 @router.get("/jobs/{job_id}", response_model=JobStatusResponse)
 def get_job_status(
     job_id: UUID,
-    auth: AuthContext = Depends(require_roles("analyst")),
+    # operator: polls the remediation execution / verification jobs it starts (Sprint 2, GAP-015).
+    auth: AuthContext = Depends(require_roles("analyst", "operator")),
     db: Session = Depends(get_db),
 ) -> JobStatusResponse:
     job = db.query(Job).filter_by(id=job_id, tenant_id=auth.tenant_id).first()
