@@ -1,12 +1,32 @@
 """GraphRAG template query and knowledge search schemas (Dev 2)."""
 
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
+# Allowlisted, parameterized, tenant-scoped Cypher templates (no free-form Cypher in R1).
+# Adding a template is a contract change: extend this Literal and GRAPH_TEMPLATE_CATALOGUE
+# in app/api/routes/graph.py, then re-export contracts/openapi.json.
+GraphTemplateId = Literal[
+    "asset_exposure_paths",
+    "session_crypto_profile",
+    "algorithm_standards",
+    "affected_assets_by_algorithm",
+    "finding_evidence",
+]
+
+
+class GraphTemplateDescriptor(BaseModel):
+    template_id: GraphTemplateId
+    title: str
+    description: str
+    required_params: list[str] = Field(default_factory=list)
+    path_pattern: str
+    default_max_depth: int = Field(default=3, ge=1, le=3)
+
 
 class GraphQueryRequest(BaseModel):
-    template_id: str = Field(min_length=1, max_length=128)
+    template_id: GraphTemplateId
     params: dict[str, Any] = Field(default_factory=dict)
     max_depth: int = Field(default=3, ge=1, le=3)
 

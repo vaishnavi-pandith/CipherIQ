@@ -150,7 +150,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * List Captures
+         * @description Tenant-scoped capture metadata (hash, size, status); never packet payloads.
+         */
+        get: operations["list_captures_api_v1_captures_get"];
         put?: never;
         /**
          * Upload Capture
@@ -221,7 +225,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Findings */
+        /**
+         * List Findings
+         * @description Tenant-scoped findings; filters are ANDed, stable sort by observed_at desc then id.
+         */
         get: operations["list_findings_api_v1_findings_get"];
         put?: never;
         post?: never;
@@ -265,6 +272,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/graph/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Graph Templates */
+        get: operations["list_graph_templates_api_v1_graph_templates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/identities": {
         parameters: {
             query?: never;
@@ -272,7 +296,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * List Identities
+         * @description Tenant-scoped key directory listing. Public bundles and fingerprints only; never private keys.
+         */
+        get: operations["list_identities_api_v1_identities_get"];
         put?: never;
         /** Enroll Identity */
         post: operations["enroll_identity_api_v1_identities_post"];
@@ -545,7 +573,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Sessions */
+        /**
+         * List Sessions
+         * @description Tenant-scoped session observations; stable sort by observed_at asc then id (timeline order).
+         */
         get: operations["list_sessions_api_v1_sessions_get"];
         put?: never;
         post?: never;
@@ -1027,8 +1058,11 @@ export interface components {
             max_depth: number;
             /** Params */
             params?: Record<string, never>;
-            /** Template Id */
-            template_id: string;
+            /**
+             * Template Id
+             * @enum {string}
+             */
+            template_id: "asset_exposure_paths" | "session_crypto_profile" | "algorithm_standards" | "affected_assets_by_algorithm" | "finding_evidence";
         };
         /** GraphQueryResponse */
         GraphQueryResponse: {
@@ -1038,6 +1072,27 @@ export interface components {
             evidence_refs?: string[];
             /** Nodes */
             nodes?: components["schemas"]["GraphNode"][];
+        };
+        /** GraphTemplateDescriptor */
+        GraphTemplateDescriptor: {
+            /**
+             * Default Max Depth
+             * @default 3
+             */
+            default_max_depth: number;
+            /** Description */
+            description: string;
+            /** Path Pattern */
+            path_pattern: string;
+            /** Required Params */
+            required_params?: string[];
+            /**
+             * Template Id
+             * @enum {string}
+             */
+            template_id: "asset_exposure_paths" | "session_crypto_profile" | "algorithm_standards" | "affected_assets_by_algorithm" | "finding_evidence";
+            /** Title */
+            title: string;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -1219,10 +1274,28 @@ export interface components {
             /** Total */
             total?: number | null;
         };
+        /** PaginatedResponse[CaptureResponse] */
+        PaginatedResponse_CaptureResponse_: {
+            /** Items */
+            items: components["schemas"]["CaptureResponse"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+            /** Total */
+            total?: number | null;
+        };
         /** PaginatedResponse[FindingResponse] */
         PaginatedResponse_FindingResponse_: {
             /** Items */
             items: components["schemas"]["FindingResponse"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+            /** Total */
+            total?: number | null;
+        };
+        /** PaginatedResponse[IdentityPublicBundleResponse] */
+        PaginatedResponse_IdentityPublicBundleResponse_: {
+            /** Items */
+            items: components["schemas"]["IdentityPublicBundleResponse"][];
             /** Next Cursor */
             next_cursor?: string | null;
             /** Total */
@@ -1713,7 +1786,12 @@ export interface operations {
     };
     list_assets_api_v1_assets_get: {
         parameters: {
-            query?: never;
+            query?: {
+                kind?: string | null;
+                criticality?: string | null;
+                limit?: number;
+                cursor?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -1727,6 +1805,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PaginatedResponse_AssetSummary_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -1771,6 +1858,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DevTokenResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_captures_api_v1_captures_get: {
+        parameters: {
+            query?: {
+                status?: string | null;
+                scope_id?: string | null;
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedResponse_CaptureResponse_"];
                 };
             };
             /** @description Validation Error */
@@ -1907,7 +2028,17 @@ export interface operations {
     };
     list_findings_api_v1_findings_get: {
         parameters: {
-            query?: never;
+            query?: {
+                severity?: string | null;
+                status?: string | null;
+                category?: string | null;
+                rule_id?: string | null;
+                asset_id?: string | null;
+                session_id?: string | null;
+                capture_id?: string | null;
+                limit?: number;
+                cursor?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -1921,6 +2052,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PaginatedResponse_FindingResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -1976,6 +2116,62 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GraphQueryResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_graph_templates_api_v1_graph_templates_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GraphTemplateDescriptor"][];
+                };
+            };
+        };
+    };
+    list_identities_api_v1_identities_get: {
+        parameters: {
+            query?: {
+                /** @description e.g. active, revoked */
+                status?: string | null;
+                /** @description Prefix match */
+                email?: string | null;
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedResponse_IdentityPublicBundleResponse_"];
                 };
             };
             /** @description Validation Error */
@@ -2525,7 +2721,14 @@ export interface operations {
     };
     list_sessions_api_v1_sessions_get: {
         parameters: {
-            query?: never;
+            query?: {
+                capture_id?: string | null;
+                asset_id?: string | null;
+                protocol?: string | null;
+                visibility?: string | null;
+                limit?: number;
+                cursor?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -2539,6 +2742,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PaginatedResponse_SessionSummary_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

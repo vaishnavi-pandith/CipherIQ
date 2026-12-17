@@ -3,10 +3,11 @@
 from datetime import datetime, timezone
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, Header
+from fastapi import APIRouter, Depends, Header, Query
 
 from app.auth.rbac import AuthContext, require_roles
 from app.core.errors import AppError
+from app.schemas.common import PaginatedResponse
 from app.schemas.identity import (
     IdentityEnrollRequest,
     IdentityPublicBundleResponse,
@@ -33,6 +34,19 @@ def enroll_identity(
         status="active",
         created_at=datetime.now(timezone.utc),
     )
+
+
+@router.get("/identities", response_model=PaginatedResponse[IdentityPublicBundleResponse])
+def list_identities(
+    status: str | None = Query(default=None, max_length=32, description="e.g. active, revoked"),
+    email: str | None = Query(default=None, min_length=2, max_length=255, description="Prefix match"),
+    limit: int = Query(default=50, ge=1, le=200),
+    cursor: str | None = Query(default=None, max_length=256),
+    _auth: AuthContext = Depends(require_roles("viewer", "analyst", "operator", "auditor", "admin")),
+) -> PaginatedResponse[IdentityPublicBundleResponse]:
+    """Tenant-scoped key directory listing. Public bundles and fingerprints only; never private keys."""
+    _ = (status, email, limit, cursor)
+    return PaginatedResponse(items=[], next_cursor=None, total=0)
 
 
 @router.get("/keys/{identity}", response_model=IdentityPublicBundleResponse)
