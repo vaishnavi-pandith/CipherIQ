@@ -16,6 +16,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
+from bridge.v1_compat import create_v1_router
 from crypto_engine.envelope import AttachmentData, protect_mime
 from crypto_engine.provider import CryptoProvider, HYBRID_PROFILE, LibOqsProvider
 from crypto_engine.replay_cache import ReplayCache
@@ -198,7 +199,12 @@ def create_bridge_app(runtime: EndpointRuntime | None = None) -> FastAPI:
         allow_origins=cors_origins,
         allow_credentials=False,
         allow_methods=["GET", "POST"],
-        allow_headers=["Content-Type", "X-Endpoint-Token"],
+        allow_headers=[
+            "Content-Type",
+            "X-Endpoint-Token",
+            "X-CipherIQ-Bridge-Session",
+            "Idempotency-Key",
+        ],
     )
 
     def require_bridge_token(
@@ -348,6 +354,7 @@ def create_bridge_app(runtime: EndpointRuntime | None = None) -> FastAPI:
         result = rt.inbound.process_raw_rfc822(uid=uid, raw_bytes=tampered_mime.as_bytes())
         return result
 
+    app.include_router(create_v1_router(rt))
     return app
 
 
