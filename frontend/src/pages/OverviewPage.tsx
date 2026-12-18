@@ -1,4 +1,4 @@
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Compass } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useAssets, useFindings, useQuantumReadiness, useRiskPosture } from "@/api/hooks";
@@ -42,6 +42,27 @@ export function OverviewPage() {
         description="Mail assets, open cryptographic findings, quantum posture coverage and HNDL exposure for the active tenant."
       />
 
+      <Card className="border-[#BFD6FF] bg-gradient-to-r from-[#EEF4FF] via-white to-[#F5F8FF]">
+        <CardContent className="flex flex-wrap items-center justify-between gap-4 py-4">
+          <div className="space-y-1">
+            <div className="text-xs font-bold uppercase tracking-wider text-[#0A66FF]">Guided walkthrough</div>
+            <p className="text-base font-bold text-[#0B1A33]">
+              Can someone collect an email today and read it when quantum computers become powerful enough?
+            </p>
+            <p className="text-xs text-[#475569]">
+              Follow the 5-step story (Observe → Explain → Investigate → Protect → Verify) before diving into technical tabs.
+            </p>
+          </div>
+          <Link
+            to="/demo"
+            className="inline-flex shrink-0 items-center gap-2 rounded-full bg-[#0A66FF] px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-[#0A66FF]/25 hover:bg-[#0855D6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A66FF]"
+          >
+            <Compass className="h-4 w-4" aria-hidden="true" />
+            Start guided demo
+          </Link>
+        </CardContent>
+      </Card>
+
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Tile title="Assets" to="/assets">
           <QueryState query={assets} resource="assets" skeletonRows={1}>
@@ -84,7 +105,7 @@ export function OverviewPage() {
                   <StatusBadge status={toVerificationStatus(p.overall_status)} label={humanize(p.overall_status)} />
                   <p className="text-sm font-semibold text-[#0B1A33]">Coverage {formatPercent(p.coverage_ratio)}</p>
                   <p className="text-xs text-[#64748B]">
-                    {unknown > 0 ? `${unknown} dimension(s) unknown: no aggregate score` : "All dimensions observed"}
+                    {unknown > 0 ? `${unknown} dimension(s) unknown (not enough evidence yet): no aggregate score` : "All dimensions observed"}
                   </p>
                   {(p.critical_overrides ?? []).length > 0 && (
                     <p className="text-xs font-semibold text-rose-700">Critical override: {(p.critical_overrides ?? []).join(", ")}</p>
@@ -105,8 +126,8 @@ export function OverviewPage() {
                 />
                 <p className="text-xs text-[#64748B]">
                   {r.confidentiality_horizon_years !== null && r.confidentiality_horizon_years !== undefined
-                    ? `${r.confidentiality_horizon_years}-year confidentiality horizon`
-                    : "Confidentiality horizon unknown"}
+                    ? `${r.confidentiality_horizon_years}-year confidentiality horizon (future decryption risk)`
+                    : "Not enough evidence yet for confidentiality horizon"}
                 </p>
               </div>
             )}

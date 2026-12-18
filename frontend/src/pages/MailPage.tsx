@@ -14,7 +14,9 @@ import {
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { MailSecurityFlow, type MailFlowScenario, type MailFlowState } from "@/components/mail/MailSecurityFlow";
 import { PageHeader } from "@/components/PageHeader";
+import { TechnicalDetails } from "@/components/TechnicalDetails";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { resolveBridge } from "@/lib/bridgeRegistry";
@@ -123,16 +125,23 @@ function EndpointHeader({
         <CardTitle>
           {name}'s endpoint{persona === "alice" ? " · sender" : " · recipient"}
         </CardTitle>
-        <CardDescription className="font-mono">
-          {client.baseUrl}
-          {client.synthetic ? " · synthetic" : ""}
+        <CardDescription>
+          {persona === "alice"
+            ? "Encrypts and signs messages locally before they leave this device."
+            : "Checks the sender signature and decrypts mail locally on receipt."}
         </CardDescription>
-        {bridge.status && (
-          <div className="mt-1 text-xs text-[#475569]">
-            {bridge.status.identity} · {bridge.status.profile} · key epoch {bridge.status.key_epoch} ·{" "}
-            <span className="font-mono">{shortHash(bridge.status.key_fingerprint, 20)}</span>
+        <TechnicalDetails summary="Technical details · Endpoint & key identity" className="mt-2">
+          <div className="font-mono text-[11px] text-[#334155]">
+            {client.baseUrl}
+            {client.synthetic ? " · synthetic" : ""}
           </div>
-        )}
+          {bridge.status && (
+            <div className="text-[11px] text-[#475569]">
+              {bridge.status.identity} · {bridge.status.profile} · key epoch {bridge.status.key_epoch} ·{" "}
+              <span className="font-mono">{shortHash(bridge.status.key_fingerprint, 20)}</span>
+            </div>
+          )}
+        </TechnicalDetails>
       </div>
       {bridge.status ? (
         <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">
@@ -214,7 +223,7 @@ function SendResultView({ result }: { result: SendResult }) {
   );
 }
 
-function ComposePanel({ client, onSent }: { client: BridgeClient; onSent: () => void }) {
+function ComposePanel({ client, onSent }: { client: BridgeClient; onSent: (result: SendResult) => void }) {
   const toId = useId();
   const bccId = useId();
   const subjectId = useId();
@@ -274,7 +283,7 @@ function ComposePanel({ client, onSent }: { client: BridgeClient; onSent: () => 
       setBody("");
       setFiles([]);
       if (fileInput.current) fileInput.current.value = "";
-      onSent();
+      onSent(res);
     } catch (err) {
       setError(err);
     } finally {
@@ -469,7 +478,15 @@ function Reader({ client, item, onClose }: { client: BridgeClient; item: InboxIt
   );
 }
 
-function InboxPanel({ client, enabled }: { client: BridgeClient; enabled: boolean }) {
+function InboxPanel({
+  client,
+  enabled,
+  onOpened,
+}: {
+  client: BridgeClient;
+  enabled: boolean;
+  onOpened?: (item: InboxItem) => void;
+}) {
   const inbox = useInbox(client, enabled);
   const [openId, setOpenId] = useState<string | null>(null);
   const open = inbox.items.find((i) => i.message_id === openId) ?? null;
@@ -493,7 +510,10 @@ function InboxPanel({ client, enabled }: { client: BridgeClient; enabled: boolea
             <li key={m.message_id}>
               <button
                 type="button"
-                onClick={() => setOpenId(m.message_id)}
+                onClick={() => {
+                  setOpenId(m.message_id);
+                  onOpened?.(m);
+                }}
                 aria-current={openId === m.message_id ? "true" : undefined}
                 className="flex w-full flex-col gap-1 px-3 py-2 text-left hover:bg-[#F5F8FF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A66FF]"
               >
@@ -522,7 +542,15 @@ function InboxPanel({ client, enabled }: { client: BridgeClient; enabled: boolea
 
 // ---- Relay evidence & lab attacks (S08) --------------------------------------------------------
 
-function LabPanel({ sender, outbox, onInjected }: { sender: BridgeClient; outbox: SendResult[]; onInjected: () => void }) {
+function LabPanel({
+  sender,
+  outbox,
+  onInjected,
+}: {
+  sender: BridgeClient;
+  outbox: SendResult[];
+  onInjected: (kind: InjectKind) => void;
+}) {
   const selectId = useId();
   const delivered = outbox.filter((o) => o.envelope_sha256);
   const [selected, setSelected] = useState<string>("");
@@ -589,7 +617,7 @@ function LabPanel({ sender, outbox, onInjected }: { sender: BridgeClient; outbox
                     void run(async () => {
                       await sender.inject(current!.message_id, kind);
                       setNotice(kind === "tamper" ? "Tampered copy delivered to the recipient's mailbox." : "Replayed copy delivered to the recipient's mailbox.");
-                      onInjected();
+                      onInjected(kind);
                     })
                   }
                 >
@@ -648,6 +676,19 @@ export function MailPage() {
     }
   }, [aliceRes.client]);
 
+  const [flowState, setFlowState] = useState<MailFlowState>({
+    scenario: "idle",
+    source: "walkthrough",
+  });
+
+  const selectWalkthrough = (scenario: MailFlowScenario) => {
+    setFlowState({
+      scenario,
+      source: "walkthrough",
+      recipient: scenario === "held" ? "carol@lab.cipheriq.test" : "bob@cipheriq.test",
+    });
+  };
+
   useEffect(() => {
     if (alice.status) void refreshOutbox();
   }, [alice.status, refreshOutbox]);
@@ -656,8 +697,14 @@ export function MailPage() {
     <section className="space-y-6">
       <PageHeader
         title="Secure Mail"
-        description="Compose and read HYBRID_PQC_V1 mail through each user's local endpoint (Alice 127.0.0.1:8101, Bob 127.0.0.1:8102). The browser talks only to loopback; the central API never receives plaintext or keys."
+        description="See how CipherIQ protects email on Alice and Bob's devices before anything touches the mail server."
       />
+
+      <TechnicalDetails summary="Technical details · Mail bridge & zero central plaintext guarantee">
+        <p>
+          Alice (<span className="font-mono">127.0.0.1:8101</span>) and Bob (<span className="font-mono">127.0.0.1:8102</span>) talk to your browser strictly over loopback using <span className="font-mono">HYBRID_PQC_V1</span>. The central backend never receives plaintext or private keys.
+        </p>
+      </TechnicalDetails>
 
       <div
         role="note"
@@ -668,6 +715,8 @@ export function MailPage() {
           : "Plaintext exists only between this tab and your local endpoint. It is not cached, stored or logged by the console; closing a message discards it."}
       </div>
 
+      <MailSecurityFlow state={flowState} onSelectWalkthrough={selectWalkthrough} />
+
       <div className="grid gap-6 xl:grid-cols-2">
         <Card>
           {aliceRes.client ? (
@@ -677,7 +726,15 @@ export function MailPage() {
                 {alice.status ? (
                   <ComposePanel
                     client={aliceRes.client}
-                    onSent={() => {
+                    onSent={(result) => {
+                      setFlowState({
+                        scenario: result.state === "held" ? "held" : "protected",
+                        source: "live",
+                        recipient: result.recipients[0]?.email ?? null,
+                        envelopeSha256: result.envelope_sha256,
+                        reason: result.reason,
+                        messageId: result.message_id,
+                      });
                       void refreshOutbox();
                       setInboxNonce((n) => n + 1);
                     }}
@@ -704,7 +761,20 @@ export function MailPage() {
               <EndpointHeader persona="bob" client={bobRes.client} bridge={bob} />
               <CardContent>
                 {bob.status ? (
-                  <InboxPanel key={inboxNonce} client={bobRes.client} enabled />
+                  <InboxPanel
+                    key={inboxNonce}
+                    client={bobRes.client}
+                    enabled
+                    onOpened={(item) =>
+                      setFlowState({
+                        scenario: item.state === "verified" ? "verified" : "tampered",
+                        source: "live",
+                        recipient: bob.status?.identity ?? null,
+                        reason: item.reason,
+                        messageId: item.message_id,
+                      })
+                    }
+                  />
                 ) : bob.error ? (
                   <Unreachable persona="bob" error={bob.error} />
                 ) : (
@@ -723,7 +793,21 @@ export function MailPage() {
       </div>
 
       {aliceRes.client && alice.status?.lab_mode && (
-        <LabPanel sender={aliceRes.client} outbox={outbox} onInjected={() => setInboxNonce((n) => n + 1)} />
+        <LabPanel
+          sender={aliceRes.client}
+          outbox={outbox}
+          onInjected={(kind) => {
+            setFlowState({
+              scenario: "tampered",
+              source: "live",
+              reason:
+                kind === "tamper"
+                  ? "A tampered copy was injected into Bob's mailbox — open it in Inbox to inspect the rejection."
+                  : "A replayed copy was injected into Bob's mailbox — replay detection blocks duplicate acceptance.",
+            });
+            setInboxNonce((n) => n + 1);
+          }}
+        />
       )}
     </section>
   );

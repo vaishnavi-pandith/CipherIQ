@@ -14,6 +14,7 @@ import { Sheet } from "@/components/ui/sheet";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { SEVERITIES } from "@/lib/constants";
 import { formatDateTime, formatPercent, humanize } from "@/lib/format";
+import { explainRule } from "@/lib/plainLanguage";
 import { RULE_CATALOG } from "@/lib/rules";
 
 type Finding = Schemas["FindingResponse"];
@@ -193,6 +194,7 @@ export function FindingsPage() {
 function FindingSheet({ finding, hostname, onClose }: { finding: Finding | null; hostname?: string; onClose: () => void }) {
   const navigate = useNavigate();
   const rule = finding ? RULE_CATALOG[finding.rule_id] : undefined;
+  const plain = finding ? explainRule(finding.rule_id) : null;
   return (
     <Sheet
       open={Boolean(finding)}
@@ -202,6 +204,16 @@ function FindingSheet({ finding, hostname, onClose }: { finding: Finding | null;
     >
       {finding && (
         <div className="space-y-5 text-sm">
+          {plain && (
+            <div className="rounded-xl border border-[#BFD6FF] bg-[#EEF4FF]/70 p-3.5">
+              <div className="font-bold text-[#0B1A33]">{plain.headline}</div>
+              <p className="mt-1 text-xs text-[#334155]">{plain.summary}</p>
+              <p className="mt-1.5 font-mono text-[11px] text-[#64748B]">
+                Technical detail: {plain.technicalLabel}
+              </p>
+            </div>
+          )}
+
           <div className="flex flex-wrap items-center gap-2">
             <SeverityBadge severity={finding.severity} />
             <span className="font-medium text-[#0B1A33]">{humanize(finding.category)}</span>

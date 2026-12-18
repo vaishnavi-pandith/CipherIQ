@@ -10,6 +10,7 @@ function page<K extends string>(loader: () => Promise<Record<K, ComponentType>>,
 }
 
 const OverviewPage = page(() => import("@/pages/OverviewPage"), "OverviewPage");
+const GuidedDemoPage = page(() => import("@/pages/GuidedDemoPage"), "GuidedDemoPage");
 const AssetsPage = page(() => import("@/pages/AssetsPage"), "AssetsPage");
 const ForensicsPage = page(() => import("@/pages/ForensicsPage"), "ForensicsPage");
 const FindingsPage = page(() => import("@/pages/FindingsPage"), "FindingsPage");
@@ -41,6 +42,7 @@ export function AppRoutes() {
       <Route element={<Layout />}>
         <Route path="/" element={<Navigate to="/overview" replace />} />
         <Route path="/overview" element={<OverviewPage />} />
+        <Route path="/demo" element={<GuidedDemoPage />} />
         <Route path="/assets" element={<AssetsPage />} />
         <Route path="/forensics" element={<ForensicsPage />} />
         <Route path="/findings" element={<FindingsPage />} />

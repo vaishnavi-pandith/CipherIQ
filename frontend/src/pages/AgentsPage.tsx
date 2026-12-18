@@ -1,10 +1,11 @@
 import { Ban, CircleDot, Play, Radio, RefreshCw, ShieldCheck } from "lucide-react";
 import { useId, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { useAgentRun, useAssets, useCancelAgentRun, useStartAgentRun } from "@/api/hooks";
+import { useAgentRun, useAgentRuns, useAssets, useCancelAgentRun, useStartAgentRun } from "@/api/hooks";
 import { ActionError } from "@/components/ActionError";
 import { AgentFlowGraph } from "@/components/agents/AgentFlowGraph";
 import { AgentStateBadge } from "@/components/agents/AgentStateBadge";
+import { AgentStoryTimeline } from "@/components/agents/AgentStoryTimeline";
 import { HashText } from "@/components/HashText";
 import { PageHeader } from "@/components/PageHeader";
 import { QueryState } from "@/components/QueryState";
@@ -56,6 +57,8 @@ function AgentsView() {
       />
 
       <StartRunCard onStarted={(id) => setParams({ run: id })} hasRun={Boolean(runId)} />
+
+      <RecentRunsCard activeRunId={runId} onSelect={(id) => setParams({ run: id })} />
 
       {rawRun && !runId && (
         <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-900">
@@ -173,6 +176,61 @@ function StartRunCard({ onStarted, hasRun }: { onStarted: (runId: string) => voi
           {USE_MOCKS && <span className="text-xs text-amber-800">Mock mode: a scripted synthetic run, no LLM is called.</span>}
         </div>
         <ActionError error={start.error} action="Start run" />
+      </CardContent>
+    </Card>
+  );
+}
+
+function RecentRunsCard({
+  activeRunId,
+  onSelect,
+}: {
+  activeRunId: string | null;
+  onSelect: (runId: string) => void;
+}) {
+  const runs = useAgentRuns();
+  const items = runs.data?.items ?? [];
+  if (runs.isLoading || items.length === 0) return null;
+
+  return (
+    <Card>
+      <CardHeader>
+        <div>
+          <CardTitle>Recent investigations ({runs.data?.total ?? items.length})</CardTitle>
+          <CardDescription>Persisted runs for this tenant. Select any run to inspect its trace and proposed plan.</CardDescription>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <Table aria-label="Recent investigations">
+          <TableHeader>
+            <TableRow>
+              <TableHead>Objective</TableHead>
+              <TableHead>Stage</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead>Started</TableHead>
+              <TableHead>Action</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {items.slice(0, 8).map((r) => (
+              <TableRow key={r.id} aria-current={r.id === activeRunId ? "true" : undefined}>
+                <TableCell className="max-w-md truncate font-medium text-[#0B1A33]">{r.objective}</TableCell>
+                <TableCell>{normalizeStage(r.stage)}</TableCell>
+                <TableCell>{humanize(r.status)}</TableCell>
+                <TableCell className="text-xs text-[#64748B]">{formatDateTime(r.created_at)}</TableCell>
+                <TableCell className="text-right">
+                  <Button
+                    size="sm"
+                    variant={r.id === activeRunId ? "default" : "secondary"}
+                    onClick={() => onSelect(r.id)}
+                  >
+                    {r.id === activeRunId ? "Viewing" : "Open run"}
+                  </Button>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
       </CardContent>
     </Card>
   );
@@ -333,6 +391,8 @@ function RunView({
           )}
         </CardContent>
       </Card>
+
+      <AgentStoryTimeline events={events} detail={detail} />
 
       <Card>
         <CardHeader>

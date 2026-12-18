@@ -10,6 +10,7 @@ import {
   useFindings,
   useJob,
   useRemediationPlan,
+  useRemediationPlans,
   useTriggerVerification,
   useVerification,
 } from "@/api/hooks";
@@ -23,6 +24,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatDateTime, humanize } from "@/lib/format";
+import { explainVerificationStatus } from "@/lib/plainLanguage";
 import {
   HASH_CONFIRM_CHARS,
   diffRows,
@@ -79,18 +81,29 @@ function RemediationView() {
 
       <CreatePlanCard onPlan={(id) => setParams({ plan: id })} />
 
+      {!planId && !raw && (
+        <>
+          <RecentPlansCard activePlanId={planId} onSelect={(id) => setParams({ plan: id })} />
+          <Card>
+            <CardContent className="text-sm text-[#475569]">
+              Open a plan from an <Link to="/agents" className="font-semibold text-[#0A66FF] hover:underline">agent run</Link>, select a saved plan above, or create one from open findings.
+            </CardContent>
+          </Card>
+        </>
+      )}
+
       {raw && !planId && (
         <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-900">
           The plan id in the address is not a valid UUID.
         </p>
       )}
 
-      {!planId && !raw && (
-        <Card>
-          <CardContent className="text-sm text-[#475569]">
-            Open a plan from an <Link to="/agents" className="font-semibold text-[#0A66FF] hover:underline">agent run</Link>, or create one from open findings above.
-          </CardContent>
-        </Card>
+      {planId && (
+        <div className="flex justify-end">
+          <Link to="/remediation" className="text-xs font-semibold text-[#0A66FF] hover:underline">
+            View all saved plans
+          </Link>
+        </div>
       )}
 
       {planId && (
@@ -105,6 +118,65 @@ function RemediationView() {
         </QueryState>
       )}
     </section>
+  );
+}
+
+function RecentPlansCard({
+  activePlanId,
+  onSelect,
+}: {
+  activePlanId: string | null;
+  onSelect: (planId: string) => void;
+}) {
+  const plans = useRemediationPlans();
+  const items = plans.data?.items ?? [];
+  if (plans.isLoading || plans.error || items.length === 0) return null;
+
+  return (
+    <Card>
+      <CardHeader>
+        <div>
+          <CardTitle>Saved remediation plans ({plans.data?.total ?? items.length})</CardTitle>
+          <CardDescription>
+            Persisted plans, approvals, executions, and verifications for this tenant.
+          </CardDescription>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <Table aria-label="Saved remediation plans">
+          <TableHeader>
+            <TableRow>
+              <TableHead>Plan</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead>Plan hash</TableHead>
+              <TableHead>Expires</TableHead>
+              <TableHead>Action</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {items.slice(0, 8).map((p) => (
+              <TableRow key={p.id} aria-current={p.id === activePlanId ? "true" : undefined}>
+                <TableCell className="font-mono text-xs">{p.id.slice(0, 8)}</TableCell>
+                <TableCell>
+                  <StatusBadge status={toVerificationStatus(p.status === "executed" ? "verified" : p.status)} label={humanize(p.status)} />
+                </TableCell>
+                <TableCell className="font-mono text-xs">{p.plan_hash.slice(0, 12)}…</TableCell>
+                <TableCell className="text-xs text-[#64748B]">{formatDateTime(p.expires_at)}</TableCell>
+                <TableCell className="text-right">
+                  <Button
+                    size="sm"
+                    variant={p.id === activePlanId ? "default" : "secondary"}
+                    onClick={() => onSelect(p.id)}
+                  >
+                    {p.id === activePlanId ? "Viewing" : "Open plan"}
+                  </Button>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -487,7 +559,14 @@ function ExecutionCard({ plan, approval }: { plan: Plan; approval: Approval | nu
   const verify = useTriggerVerification();
   const approvalInputId = useId();
   const lookupInputId = useId();
-  const sessionApproval = approval && approval.plan_id === plan.id && approval.decision === "approved" ? approval.id : "";
+  const persistedApproval =
+    plan.status === "approved" || plan.status === "executed"
+      ? ((plan as Plan & { approval_id?: string | null }).approval_id ?? "")
+      : "";
+  const sessionApproval =
+    approval && approval.plan_id === plan.id && approval.decision === "approved"
+      ? approval.id
+      : persistedApproval;
   const [approvalId, setApprovalId] = useState(sessionApproval);
   const [execJobId, setExecJobId] = useState<string | null>(null);
   const [verifyJobId, setVerifyJobId] = useState<string | null>(null);
@@ -501,9 +580,17 @@ function ExecutionCard({ plan, approval }: { plan: Plan; approval: Approval | nu
     if (sessionApproval) setApprovalId(sessionApproval);
   }, [sessionApproval]);
 
-  const actionId = execJob.data && isTerminalJob(execJob.data.status) ? (execJob.data.resource_id ?? null) : null;
+  const persistedActionId = (plan as Plan & { latest_action_id?: string | null }).latest_action_id ?? null;
+  const persistedVerificationId =
+    (plan as Plan & { latest_verification_id?: string | null }).latest_verification_id ?? null;
+
+  const triggeredActionId = execJob.data && isTerminalJob(execJob.data.status) ? (execJob.data.resource_id ?? null) : null;
+  const actionId = triggeredActionId ?? persistedActionId;
   const triggeredVerificationId = verifyJob.data && isTerminalJob(verifyJob.data.status) ? (verifyJob.data.resource_id ?? null) : null;
-  const verificationId = triggeredVerificationId ?? (UUID_RE.test(manualVerificationId.trim()) ? manualVerificationId.trim() : null);
+  const verificationId =
+    triggeredVerificationId ??
+    (UUID_RE.test(manualVerificationId.trim()) ? manualVerificationId.trim() : null) ??
+    persistedVerificationId;
   const canTryExecute = UUID_RE.test(approvalId.trim()) && !execute.isPending && execJobId === null;
 
   return (
@@ -655,7 +742,7 @@ function VerificationResult({ verificationId }: { verificationId: string }) {
                 <p className="mt-1">
                   {msgStatus === "verified"
                     ? "Endpoint HYBRID_PQC_V1 metadata receipt verified: ML-KEM-768 + X25519 key establishment and ML-DSA-65 signing active on enrolled endpoints."
-                    : msgReason || `Independent endpoint receipt not yet verified (status: ${humanize(msgStatus)}). No fake green.`}
+                    : explainVerificationStatus(msgStatus, msgReason).detail}
                 </p>
               </div>
               <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-950">
