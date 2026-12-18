@@ -1,0 +1,69 @@
+digraph CipherIQ {
+  graph [rankdir=TB, bgcolor="white", fontname="Helvetica", fontsize=20, label="CipherIQ | PQC migration control plane\nImplemented email demonstration · logical component and data flows", labelloc=t, pad=0.4, nodesep=0.38, ranksep=0.72, compound=true, splines=polyline];
+  node [shape=box, style="rounded,filled", fillcolor="#ffffff", color="#7890a8", fontname="Helvetica", fontsize=11, fontcolor="#172b45", margin="0.14,0.10"];
+  edge [color="#536b82", fontname="Helvetica", fontsize=9, fontcolor="#334e68", arrowsize=0.7];
+  user [label="Security team\nAnalyst · Approver · Operator · Verifier", fillcolor="#e9f2ff", color="#5484bd"];
+  subgraph cluster_control {
+    label="CONTROL PLANE  |  Discover → Assess → Plan → Approve → Verify"; color="#9bb9de"; style="rounded,filled"; fillcolor="#f4f8fe"; fontname="Helvetica-Bold"; fontcolor="#234e78"; margin=18;
+    ui [label="React dashboard\nFindings · graph · agents · approvals · mail · reports", fillcolor="#e4efff"];
+    api [label="FastAPI gateway\nAuthentication · tenant isolation · RBAC"];
+    forensic [label="Forensics & discovery\nPCAP parsing · TLS / SMTP rules"];
+    risk [label="Risk intelligence\nHNDL exposure · posture · anomaly detection"];
+    agent [label="LangGraph investigation\nRecon · Risk · Threat intelligence\nCompliance · Remediation · Verification", fillcolor="#edf0ff"];
+    tools [label="Scoped typed tools\nEvidence retrieval · plan proposals"];
+    policy [label="Policy & approval gate\nScope checks · exact plan hash\nSeparate approver and operator", fillcolor="#fff3df", color="#d8a353"];
+    executor [label="Restricted execution gateway\nApproved, scoped actions"];
+    verify [label="Independent verification\nEvidence · receipts · residual risk"];
+    reports [label="Reports & audit\nJSON · HTML · PDF"];
+    db [shape=cylinder, label="PostgreSQL\nRecords · evidence · approvals · outbox", fillcolor="#eaf5ed", color="#74a887"];
+    projector [label="Graph projector\nTransactional outbox → graph"];
+    kg [shape=cylinder, label="Neo4j knowledge graph\nAssets · findings · standards · paths", fillcolor="#eaf5ed", color="#74a887"];
+    retrieval [label="GraphRAG retrieval\nText + vector + graph context"];
+    knowledge [label="Curated standards & guidance\nKnowledge ingestion"];
+    keys [label="Public key directory\nIdentity · capability · public keys"];
+    ui -> api [label=" REST / live events"];
+    api -> forensic [label=" upload capture"];
+    forensic -> risk [label=" observations / findings"];
+    forensic -> db [label=" evidence"];
+    risk -> db [label=" assessments"];
+    api -> agent [label=" start investigation"];
+    agent -> tools [label=" bounded calls"];
+    tools -> retrieval [label=" contextual evidence"];
+    retrieval -> kg;
+    knowledge -> kg [label=" curated knowledge"];
+    db -> projector [label=" outbox events"];
+    projector -> kg [label=" scoped projection"];
+    tools -> policy [label=" proposed plan"];
+    api -> policy [label=" human approval"];
+    policy -> executor [label=" authorized action"];
+    executor -> db [label=" action status"];
+    api -> verify [label=" request verification"];
+    verify -> db [label=" verdict / evidence"];
+    api -> reports;
+    reports -> db;
+    api -> keys;
+    keys -> db;
+  }
+  subgraph cluster_data {
+    label="EMAIL DATA PLANE  |  Current demonstration in an isolated lab"; color="#9bc9ba"; style="rounded,filled"; fillcolor="#f2fbf7"; fontname="Helvetica-Bold"; fontcolor="#236351"; margin=18;
+    alice [label="Alice trusted endpoint\nCompose · encrypt & sign locally\nLocal private keys", fillcolor="#dcf4e9", color="#6cab91"];
+    smtp [label="Postfix SMTP relay\nProtected MIME envelope"];
+    imap [label="Dovecot mail store / IMAP\nStores protected envelope"];
+    bob [label="Bob trusted endpoint\nVerify & decrypt locally\nLocal private keys", fillcolor="#dcf4e9", color="#6cab91"];
+    capture [label="Authorized network capture\nSynthetic lab traffic", fillcolor="#fff7e8", color="#d4ad70"];
+    alice -> smtp [label=" 1  protected MIME"];
+    smtp -> imap [label=" 2  relay / store"];
+    imap -> bob [label=" 3  retrieve envelope"];
+    smtp -> capture [label=" traffic observation", style=dashed];
+    {rank=same; alice; smtp; imap; bob;}
+  }
+  user -> ui [label=" operate / review"];
+  ui -> alice [label=" local mail bridge", color="#28836b"];
+  ui -> bob [label=" local mail bridge", color="#28836b"];
+  alice -> keys [label=" recipient public key", style=dashed, constraint=false];
+  bob -> keys [label=" sender verification identity", style=dashed, constraint=false];
+  capture -> forensic [label=" authorized PCAP upload", color="#bd8124", constraint=false];
+  verify -> bob [label=" receipts / observations when available", style=dashed, dir=back, constraint=false];
+  note [shape=note, fillcolor="#fff8e9", color="#dec08a", label="Trust & scope: plaintext and private keys stay at endpoints.\nMessage protection and transport posture are verified separately.\nMissing independent receipts → unknown, not verified.\nOther infrastructure verticals are future scope."];
+  bob -> note [style=invis];
+}
