@@ -41,11 +41,19 @@ class TelemetryClient:
             payload["reason"] = reason[:240]
 
         try:
-            resp = self.control_plane._client.post(
-                "/api/v1/endpoint/telemetry",
-                headers=self.control_plane._headers(idempotency_key=f"tel-{dedup_id}"),
-                json=payload,
-            )
+            if hasattr(self.control_plane, "request"):
+                resp = self.control_plane.request(
+                    "POST",
+                    "/api/v1/endpoint/telemetry",
+                    idempotency_key=f"tel-{dedup_id}",
+                    json=payload,
+                )
+            else:
+                resp = self.control_plane._client.post(
+                    "/api/v1/endpoint/telemetry",
+                    headers=self.control_plane._headers(idempotency_key=f"tel-{dedup_id}"),
+                    json=payload,
+                )
             if resp.status_code == 200:
                 return dict(resp.json())
             return {"accepted": False, "dedup_id": dedup_id, "status_code": resp.status_code}

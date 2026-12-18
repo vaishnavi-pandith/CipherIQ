@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import base64
 from datetime import datetime
 import hashlib
 import hmac
 import json
+import time
 from typing import Any
 from uuid import uuid4
 
@@ -13,6 +15,22 @@ import httpx
 
 from crypto_engine.errors import KeyUnavailableError, UntrustedKeyError
 from crypto_engine.provider import CryptoProvider, HYBRID_PROFILE
+
+
+def _extract_jwt_exp(token: str | None) -> float | None:
+    """Decode JWT payload exp claim without verifying signature (best-effort)."""
+    if not token:
+        return None
+    parts = token.split(".")
+    if len(parts) < 2:
+        return None
+    try:
+        padded = parts[1] + "=" * (-len(parts[1]) % 4)
+        claims = json.loads(base64.urlsafe_b64decode(padded.encode("ascii")).decode("utf-8"))
+        exp = claims.get("exp")
+        return float(exp) if isinstance(exp, (int, float)) else None
+    except Exception:
+        return None
 
 
 class ControlPlaneClient:
@@ -34,13 +52,21 @@ class ControlPlaneClient:
         self.endpoint_id = endpoint_id
         self.auth_secret_key = auth_secret_key
         self.lab_mode = lab_mode
+        self._static_jwt: bool = bool(static_jwt)
         self._jwt: str | None = static_jwt
+        self._jwt_exp: float | None = _extract_jwt_exp(static_jwt)
         self._tenant_id: str | None = None
         self._client = http_client or httpx.Client(base_url=self.base_url, timeout=10.0, trust_env=False)
         self._cached_policy_snapshot: dict[str, Any] | None = None
 
-    def _ensure_token(self) -> str:
-        if self._jwt:
+    def _ensure_token(self, *, force_refresh: bool = False) -> str:
+        if self._static_jwt and self._jwt:
+            return self._jwt
+        if (
+            not force_refresh
+            and self._jwt
+            and (self._jwt_exp is None or time.time() < self._jwt_exp - 60)
+        ):
             return self._jwt
         if not self.lab_mode:
             raise KeyUnavailableError("No endpoint JWT configured outside LAB_MODE")
@@ -56,17 +82,42 @@ class ControlPlaneClient:
             resp.raise_for_status()
             data = resp.json()
             self._jwt = str(data["access_token"])
+            self._jwt_exp = _extract_jwt_exp(self._jwt)
             self._tenant_id = str(data["tenant_id"])
             return self._jwt
         except Exception as exc:
             raise KeyUnavailableError(f"Unable to authenticate endpoint with control plane: {exc}") from exc
 
-    def _headers(self, idempotency_key: str | None = None) -> dict[str, str]:
-        token = self._ensure_token()
+    def _headers(self, idempotency_key: str | None = None, *, force_refresh: bool = False) -> dict[str, str]:
+        token = self._ensure_token(force_refresh=force_refresh)
         hdrs = {"Authorization": f"Bearer {token}"}
         if idempotency_key:
             hdrs["Idempotency-Key"] = idempotency_key
         return hdrs
+
+    def request(
+        self,
+        method: str,
+        path: str,
+        *,
+        idempotency_key: str | None = None,
+        **kwargs: Any,
+    ) -> httpx.Response:
+        """Send an authenticated control-plane request, refreshing dev JWT once on 401."""
+        resp = self._client.request(
+            method,
+            path,
+            headers=self._headers(idempotency_key=idempotency_key),
+            **kwargs,
+        )
+        if resp.status_code == 401 and self.lab_mode and not self._static_jwt:
+            resp = self._client.request(
+                method,
+                path,
+                headers=self._headers(idempotency_key=idempotency_key, force_refresh=True),
+                **kwargs,
+            )
+        return resp
 
     def enroll_identity(
         self,
@@ -86,9 +137,10 @@ class ControlPlaneClient:
             ed25519_sk_b64=ed25519_sk_b64,
         )
         idem = f"enroll-{self.endpoint_id}-{norm}-{hashlib.sha256(pop.encode()).hexdigest()[:12]}"
-        resp = self._client.post(
+        resp = self.request(
+            "POST",
             "/api/v1/identities",
-            headers=self._headers(idempotency_key=idem),
+            idempotency_key=idem,
             json={
                 "email": norm,
                 "profile": profile,
@@ -123,9 +175,10 @@ class ControlPlaneClient:
             public_bundle=new_public_bundle,
             ed25519_sk_b64=new_ed25519_sk_b64,
         )
-        resp = self._client.post(
+        resp = self.request(
+            "POST",
             f"/api/v1/identities/{identity_id}/rotate",
-            headers=self._headers(idempotency_key=f"rotate-{uuid4()}"),
+            idempotency_key=f"rotate-{uuid4()}",
             json={
                 "public_bundle": new_public_bundle,
                 "proof_of_possession": pop,
@@ -140,7 +193,7 @@ class ControlPlaneClient:
         """Look up active public key bundle; fail closed on 409 revoked or 404 unavailable."""
         norm = email.strip().lower()
         try:
-            resp = self._client.get(f"/api/v1/keys/{norm}", headers=self._headers())
+            resp = self.request("GET", f"/api/v1/keys/{norm}")
         except KeyUnavailableError:
             raise
         except Exception as exc:
@@ -161,7 +214,7 @@ class ControlPlaneClient:
     def fetch_signed_policies(self) -> dict[str, Any]:
         """Fetch and verify HMAC-SHA256 signed endpoint policy snapshot."""
         try:
-            resp = self._client.get("/api/v1/endpoint/policies", headers=self._headers())
+            resp = self.request("GET", "/api/v1/endpoint/policies")
             resp.raise_for_status()
             snap = dict(resp.json())
         except Exception as exc:
