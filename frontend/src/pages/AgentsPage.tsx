@@ -136,9 +136,8 @@ function StartRunCard({ onStarted, hasRun }: { onStarted: (runId: string) => voi
                   return (
                     <label
                       key={a.id}
-                      className={`flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium ${
-                        checked ? "border-[#0A66FF] bg-[#EEF4FF] text-[#0047B3]" : "border-[#CBD8EC] bg-white text-[#334155]"
-                      }`}
+                      className={`flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium ${checked ? "border-[#0A66FF] bg-[#EEF4FF] text-[#0047B3]" : "border-[#CBD8EC] bg-white text-[#334155]"
+                        }`}
                     >
                       <input
                         type="checkbox"
@@ -275,13 +274,12 @@ function StageTracker({ stage }: { stage: string }) {
             <li
               key={s}
               aria-current={state === "current" ? "step" : undefined}
-              className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold ${
-                state === "current"
+              className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold ${state === "current"
                   ? "border-[#0A66FF] bg-[#0A66FF] text-white"
                   : state === "done"
                     ? "border-emerald-200 bg-emerald-50 text-emerald-800"
                     : "border-[#E2EBF8] bg-white text-[#94A3B8]"
-              }`}
+                }`}
             >
               {state === "done" && <span className="sr-only">completed: </span>}
               {humanize(s.replace(/([a-z])([A-Z])/g, "$1_$2").toLowerCase())}
@@ -391,9 +389,6 @@ function RunView({
           )}
         </CardContent>
       </Card>
-
-      <AgentStoryTimeline events={events} detail={detail} />
-
       <Card>
         <CardHeader>
           <div>
@@ -430,6 +425,9 @@ function RunView({
           )}
         </CardContent>
       </Card>
+      <AgentStoryTimeline events={events} detail={detail} />
+
+
 
       <EventFeed events={events} />
     </>

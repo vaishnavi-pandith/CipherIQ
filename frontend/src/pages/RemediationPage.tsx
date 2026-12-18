@@ -350,28 +350,31 @@ function PlanCard({ plan }: { plan: Plan }) {
   );
 }
 
-function ActionBlock({ action, index }: { action: Record<string, unknown>; index: number }) {
+export function ActionBlock({ action, index }: { action: Record<string, unknown>; index: number }) {
   const rows = diffRows(action.before, action.after);
   const preconditions = Array.isArray(action.preconditions) ? action.preconditions.map(String) : [];
   const args = action.arguments && typeof action.arguments === "object" ? (action.arguments as Record<string, unknown>) : {};
   const extra = extraActionFields(action);
+  const details = { ...args, ...extra };
   return (
     <div className="rounded-xl border border-[#E2EBF8] p-4">
       <h3 className="flex flex-wrap items-center gap-2">
         <span className="rounded-full bg-[#0B1A33] px-2 py-0.5 text-[11px] font-bold text-white">Action {index + 1}</span>
-        <span className="font-mono text-sm font-semibold">{String(action.action ?? "unspecified_action")}</span>
+        <span className="font-mono text-sm font-semibold">{String(action.action_type ?? action.action ?? "unspecified_action")}</span>
         {action.reversible === true ? (
           <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">Reversible</span>
-        ) : (
+        ) : action.reversible === false ? (
           <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-900">Not reversible</span>
+        ) : (
+          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700">Reversibility not specified</span>
         )}
       </h3>
 
-      {Object.keys(args).length > 0 && (
+      {Object.keys(details).length > 0 && (
         <div className="mt-3">
           <h4 className="text-xs font-semibold uppercase text-[#64748B]">Typed arguments</h4>
           <div className="mt-1">
-            <KeyValueList data={{ ...args, ...extra }} />
+            <KeyValueList data={details} />
           </div>
         </div>
       )}

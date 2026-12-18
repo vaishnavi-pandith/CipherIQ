@@ -1,9 +1,9 @@
-import { act, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { axe } from "vitest-axe";
 import { api, unwrap } from "@/api/client";
-import { RemediationPage } from "@/pages/RemediationPage";
+import { ActionBlock, RemediationPage } from "@/pages/RemediationPage";
 import { useAuthStore, type DemoRole } from "@/stores/authStore";
 import { installTestMocks, renderPage, resetApp } from "@/test/render";
 
@@ -53,6 +53,15 @@ async function decide(user: ReturnType<typeof userEvent.setup>, prefix: string, 
 }
 
 describe("/remediation", { timeout: 15_000 }, () => {
+  it("shows live backend action types and flat details without inventing reversibility", () => {
+    render(<ActionBlock index={0} action={{ action_type: "enable_hybrid_pqc", subject: "mail.outbound", profile: "HYBRID_PQC_V1", allow_legacy_fallback: false }} />);
+    expect(screen.getByText("enable_hybrid_pqc")).toBeInTheDocument();
+    expect(screen.getByText("mail.outbound")).toBeInTheDocument();
+    expect(screen.getByText("HYBRID_PQC_V1")).toBeInTheDocument();
+    expect(screen.getByText("Reversibility not specified")).toBeInTheDocument();
+    expect(screen.queryByText("Not reversible")).not.toBeInTheDocument();
+  });
+
   it("plans are not visible to the analyst who proposed them (server RBAC)", async () => {
     const planId = await createPlanAsAnalyst();
     renderPage(<RemediationPage />, { route: `/remediation?plan=${planId}` });

@@ -27,7 +27,7 @@ export function diffRows(before: unknown, after: unknown): DiffRow[] {
 }
 
 /** Keys shown in dedicated sections; everything else in an action is listed as typed arguments. */
-const STRUCTURED_KEYS = new Set(["action", "before", "after", "preconditions", "rollback", "reversible", "target_asset_ids", "arguments"]);
+const STRUCTURED_KEYS = new Set(["action", "action_type", "before", "after", "preconditions", "rollback", "reversible", "target_asset_ids", "arguments"]);
 
 export function extraActionFields(action: Record<string, unknown>): Record<string, unknown> {
   return Object.fromEntries(Object.entries(action).filter(([k]) => !STRUCTURED_KEYS.has(k)));
