@@ -2,20 +2,25 @@ import {
   Activity,
   Bot,
   Brain,
+  Compass,
   FileSearch,
   FileText,
   KeyRound,
   LayoutDashboard,
   Lock,
+  type LucideIcon,
   Mail,
   Network,
+  PanelLeftClose,
+  PanelLeftOpen,
   Server,
+  Settings,
   ShieldAlert,
   ShieldCheck,
   Sliders,
 } from "lucide-react";
-import { Suspense, useEffect } from "react";
-import { NavLink, Outlet } from "react-router-dom";
+import { Suspense, useEffect, useRef, useState } from "react";
+import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { AuthStatus } from "@/components/AuthStatus";
 import {
   DEMO_ROLES,
@@ -25,22 +30,103 @@ import {
   useAuthStore,
 } from "@/stores/authStore";
 
-const NAV_ITEMS = [
-  { to: "/overview", label: "Overview", Icon: LayoutDashboard },
-  { to: "/assets", label: "Assets", Icon: Server },
-  { to: "/forensics", label: "Forensics", Icon: FileSearch },
-  { to: "/findings", label: "Findings", Icon: ShieldAlert },
-  { to: "/ml", label: "Anomaly ML", Icon: Brain },
-  { to: "/quantum", label: "Quantum Posture", Icon: Lock },
-  { to: "/graph", label: "GraphRAG", Icon: Network },
-  { to: "/agents", label: "Agents", Icon: Bot },
-  { to: "/remediation", label: "Remediation", Icon: ShieldCheck },
-  { to: "/mail", label: "Secure Mail", Icon: Mail },
-  { to: "/keys", label: "Keys", Icon: KeyRound },
-  { to: "/policies", label: "Policies", Icon: Sliders },
-  { to: "/reports", label: "Reports", Icon: FileText },
-  { to: "/admin", label: "Admin", Icon: Activity },
+const SIDEBAR_STORAGE_KEY = "cipheriq.sidebarCollapsed";
+
+interface NavItem {
+  to: string;
+  label: string;
+  Icon: LucideIcon;
+  description?: string;
+}
+
+interface NavGroup {
+  label: string;
+  items: NavItem[];
+}
+
+const SIDEBAR_GROUPS: NavGroup[] = [
+  {
+    label: "Start",
+    items: [
+      { to: "/demo", label: "Guided Demo", Icon: Compass },
+      { to: "/overview", label: "Overview", Icon: LayoutDashboard },
+    ],
+  },
+  {
+    label: "Observe & Risk",
+    items: [
+      { to: "/forensics", label: "Forensics", Icon: FileSearch },
+      { to: "/findings", label: "Findings", Icon: ShieldAlert },
+      { to: "/quantum", label: "Quantum Posture", Icon: Lock },
+    ],
+  },
+  {
+    label: "Investigate & Protect",
+    items: [
+      { to: "/graph", label: "GraphRAG", Icon: Network },
+      { to: "/agents", label: "Agents", Icon: Bot },
+      { to: "/remediation", label: "Remediation", Icon: ShieldCheck },
+      { to: "/mail", label: "Secure Mail", Icon: Mail },
+    ],
+  },
 ];
+
+const SETTINGS_GROUPS: NavGroup[] = [
+  {
+    label: "Inventory & Analytics",
+    items: [
+      {
+        to: "/assets",
+        label: "Assets",
+        Icon: Server,
+        description: "Discovered mail servers & endpoints",
+      },
+      {
+        to: "/ml",
+        label: "Anomaly ML",
+        Icon: Brain,
+        description: "Secondary traffic anomaly analyzer",
+      },
+    ],
+  },
+  {
+    label: "Configuration & Governance",
+    items: [
+      {
+        to: "/keys",
+        label: "Keys",
+        Icon: KeyRound,
+        description: "PQC identity & key registry",
+      },
+      {
+        to: "/policies",
+        label: "Policies",
+        Icon: Sliders,
+        description: "Crypto & fallback enforcement rules",
+      },
+      {
+        to: "/reports",
+        label: "Reports",
+        Icon: FileText,
+        description: "Executive & compliance exports",
+      },
+      {
+        to: "/admin",
+        label: "Admin",
+        Icon: Activity,
+        description: "System health & audit log",
+      },
+    ],
+  },
+];
+
+function readInitialCollapsed(): boolean {
+  try {
+    return window.localStorage.getItem(SIDEBAR_STORAGE_KEY) === "true";
+  } catch {
+    return false;
+  }
+}
 
 function BrandMark() {
   return (
@@ -61,10 +147,55 @@ function BrandMark() {
 
 export function Layout() {
   const { tenant, role, useMocks, setTenant, setRole, ensureToken } = useAuthStore();
+  const location = useLocation();
+  const [collapsed, setCollapsed] = useState<boolean>(readInitialCollapsed);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const settingsRef = useRef<HTMLDivElement>(null);
+
+  const isSettingsRoute = SETTINGS_GROUPS.some((group) =>
+    group.items.some(
+      (item) => location.pathname === item.to || location.pathname.startsWith(`${item.to}/`),
+    ),
+  );
 
   useEffect(() => {
     void ensureToken();
   }, [ensureToken]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(SIDEBAR_STORAGE_KEY, String(collapsed));
+    } catch {
+      // Ignore storage errors in restricted environments.
+    }
+  }, [collapsed]);
+
+  useEffect(() => {
+    setSettingsOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!settingsOpen) return;
+
+    function handleMouseDown(event: MouseEvent) {
+      if (settingsRef.current && !settingsRef.current.contains(event.target as Node)) {
+        setSettingsOpen(false);
+      }
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setSettingsOpen(false);
+      }
+    }
+
+    document.addEventListener("mousedown", handleMouseDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleMouseDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [settingsOpen]);
 
   return (
     <div className="flex min-h-screen bg-[#F5F8FF] text-[#0B1A33]">
@@ -75,32 +206,105 @@ export function Layout() {
         Skip to main content
       </a>
 
-      <aside className="w-64 shrink-0 border-r border-[#E2EBF8] bg-white px-4 py-5">
-        <div className="mb-6 flex items-center gap-3 px-2">
-          <BrandMark />
-          <div>
-            <div className="text-base font-bold tracking-tight text-[#0B1A33]">
-              CipherIQ
-            </div>
-            <div className="text-xs font-medium text-[#64748B]">PQC Email Security</div>
-          </div>
-        </div>
-        <nav aria-label="Primary navigation" className="space-y-1">
-          {NAV_ITEMS.map(({ to, label, Icon }) => (
-            <NavLink
-              key={to}
-              to={to}
-              className={({ isActive }) =>
-                `flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium transition focus:outline-none focus:ring-2 focus:ring-[#0A66FF] ${
-                  isActive
-                    ? "bg-[#0A66FF] text-white shadow-sm shadow-[#0A66FF]/25"
-                    : "text-[#334155] hover:bg-[#EEF4FF] hover:text-[#0A66FF]"
-                }`
-              }
+      <aside
+        aria-label="Workspace sidebar"
+        className={`sticky top-0 z-30 flex h-screen shrink-0 flex-col border-r border-[#E2EBF8] bg-white transition-[width] duration-200 ${
+          collapsed ? "w-[72px] px-2.5 py-5" : "w-64 px-3.5 py-5"
+        }`}
+      >
+        {collapsed ? (
+          <div className="mb-5 flex flex-col items-center gap-3">
+            <BrandMark />
+            <button
+              type="button"
+              onClick={() => setCollapsed(false)}
+              aria-label="Expand sidebar"
+              title="Expand sidebar"
+              aria-expanded={false}
+              className="flex h-8 w-8 items-center justify-center rounded-xl border border-[#E2EBF8] bg-[#F8FAFF] text-[#475569] transition hover:border-[#0A66FF]/40 hover:bg-[#EEF4FF] hover:text-[#0A66FF] focus:outline-none focus:ring-2 focus:ring-[#0A66FF]"
             >
-              <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{label}</span>
-            </NavLink>
+              <PanelLeftOpen className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+        ) : (
+          <div className="mb-5 flex items-center justify-between gap-2 px-1.5">
+            <div className="flex min-w-0 items-center gap-3">
+              <BrandMark />
+              <div className="min-w-0">
+                <div className="truncate text-base font-bold tracking-tight text-[#0B1A33]">
+                  CipherIQ
+                </div>
+                <div className="truncate text-xs font-medium text-[#64748B]">
+                  PQC Email Security
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setCollapsed(true)}
+              aria-label="Collapse sidebar"
+              title="Collapse sidebar"
+              aria-expanded={true}
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#E2EBF8] bg-[#F8FAFF] text-[#475569] transition hover:border-[#0A66FF]/40 hover:bg-[#EEF4FF] hover:text-[#0A66FF] focus:outline-none focus:ring-2 focus:ring-[#0A66FF]"
+            >
+              <PanelLeftClose className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+        )}
+
+        <nav aria-label="Primary navigation" className="flex-1">
+          {SIDEBAR_GROUPS.map((group, groupIndex) => (
+            <div key={group.label} className={groupIndex === 0 ? "" : collapsed ? "mt-2.5" : "mt-4"}>
+              {collapsed ? (
+                groupIndex > 0 && (
+                  <div role="separator" className="mx-2 mb-2.5 border-t border-[#E2EBF8]" />
+                )
+              ) : (
+                <div className="mb-1.5 px-3 text-[10px] font-semibold uppercase tracking-wider text-[#94A3B8]">
+                  {group.label}
+                </div>
+              )}
+              <div className="space-y-1">
+                {group.items.map(({ to, label, Icon }) => (
+                  <NavLink
+                    key={to}
+                    to={to}
+                    title={collapsed ? label : undefined}
+                    className={({ isActive }) =>
+                      collapsed
+                        ? `group relative mx-auto flex h-10 w-10 items-center justify-center rounded-xl transition focus:outline-none focus:ring-2 focus:ring-[#0A66FF] ${
+                            isActive
+                              ? "bg-[#0A66FF] text-white shadow-sm shadow-[#0A66FF]/25"
+                              : "text-[#334155] hover:bg-[#EEF4FF] hover:text-[#0A66FF]"
+                          }`
+                        : `flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium transition focus:outline-none focus:ring-2 focus:ring-[#0A66FF] ${
+                            isActive
+                              ? "bg-[#0A66FF] text-white shadow-sm shadow-[#0A66FF]/25"
+                              : "text-[#334155] hover:bg-[#EEF4FF] hover:text-[#0A66FF]"
+                          }`
+                    }
+                  >
+                    {collapsed ? (
+                      <>
+                        <Icon className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+                        <span className="sr-only">{label}</span>
+                        <span
+                          aria-hidden="true"
+                          className="pointer-events-none absolute left-full top-1/2 z-40 ml-3 -translate-y-1/2 whitespace-nowrap rounded-lg bg-[#0B1A33] px-2.5 py-1.5 text-xs font-medium text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+                        >
+                          {label}
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        <span className="truncate">{label}</span>
+                      </>
+                    )}
+                  </NavLink>
+                ))}
+              </div>
+            </div>
           ))}
         </nav>
       </aside>
@@ -154,6 +358,87 @@ export function Layout() {
                 ))}
               </select>
             </label>
+
+            <div ref={settingsRef} className="relative">
+              <button
+                type="button"
+                onClick={() => setSettingsOpen((prev) => !prev)}
+                aria-label="Settings and tools"
+                aria-expanded={settingsOpen}
+                aria-controls="settings-menu-panel"
+                title="Settings & tools"
+                className={`relative flex h-8 w-8 items-center justify-center rounded-full border transition focus:outline-none focus:ring-2 focus:ring-[#0A66FF]/40 ${
+                  settingsOpen || isSettingsRoute
+                    ? "border-[#0A66FF] bg-[#EEF4FF] text-[#0A66FF]"
+                    : "border-[#CBD8EC] bg-[#F8FAFF] text-[#475569] hover:border-[#0A66FF]/50 hover:bg-[#EEF4FF] hover:text-[#0A66FF]"
+                }`}
+              >
+                <Settings className="h-4 w-4" aria-hidden="true" />
+                {isSettingsRoute && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-[#0A66FF] ring-2 ring-white"
+                  />
+                )}
+              </button>
+
+              {settingsOpen && (
+                <div
+                  id="settings-menu-panel"
+                  className="absolute right-0 top-full z-40 mt-2 w-72 rounded-2xl border border-[#DCE6F5] bg-white p-2 shadow-xl shadow-[#0B1A33]/10"
+                >
+                  <nav aria-label="Settings and tools">
+                    {SETTINGS_GROUPS.map((group, groupIndex) => (
+                      <div key={group.label} className={groupIndex === 0 ? "" : "mt-2 border-t border-[#E2EBF8] pt-2"}>
+                        <div className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[#94A3B8]">
+                          {group.label}
+                        </div>
+                        <div className="space-y-0.5">
+                          {group.items.map(({ to, label, Icon, description }) => (
+                            <NavLink
+                              key={to}
+                              to={to}
+                              onClick={() => setSettingsOpen(false)}
+                              className={({ isActive }) =>
+                                `flex items-start gap-2.5 rounded-xl px-2.5 py-2 transition focus:outline-none focus:ring-2 focus:ring-[#0A66FF] ${
+                                  isActive
+                                    ? "bg-[#EEF4FF] text-[#0A66FF]"
+                                    : "text-[#0B1A33] hover:bg-[#F5F8FF]"
+                                }`
+                              }
+                            >
+                              {({ isActive }) => (
+                                <>
+                                  <span
+                                    className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
+                                      isActive
+                                        ? "bg-[#0A66FF] text-white"
+                                        : "bg-[#EEF4FF] text-[#0A66FF]"
+                                    }`}
+                                  >
+                                    <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                                  </span>
+                                  <span className="min-w-0">
+                                    <span className="block text-xs font-semibold leading-tight">
+                                      {label}
+                                    </span>
+                                    {description && (
+                                      <span className="mt-0.5 block text-[11px] leading-snug text-[#64748B]">
+                                        {description}
+                                      </span>
+                                    )}
+                                  </span>
+                                </>
+                              )}
+                            </NavLink>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </nav>
+                </div>
+              )}
+            </div>
           </div>
         </header>
 
