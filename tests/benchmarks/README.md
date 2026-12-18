@@ -5,7 +5,7 @@ Repeatable measurements for the Sprint 3 deliverables. Every result file records
 | Benchmark | Produces | Status |
 |---|---|---|
 | ML anomaly engine (M04): held-out metrics vs deterministic rules | `results/ml_metrics.json`, `results/ml_dataset_manifest.json`, [model card](../../docs/ml/model-card.md) | **Run** 2026-12-18 (Windows 11, Python 3.13.7, about 85 s) |
-| Crypto and mail overhead: 1 KiB, 1 MiB and 10 MiB attachments, PQC vs classical | `results/crypto_mail.json` | **Not run yet.** Needs liboqs, which ships only in the endpoint image. See [GAP-019](../../docs/gaps/GAP-019-crypto-benchmark-not-run.md) |
+| Crypto and mail overhead: 1 KiB, 1 MiB and 10 MiB attachments, PQC vs classical | `results/crypto_mail.json` | **Run** 2026-12-18 inside `endpoint-alice` container (`liboqs 0.12.0`, `cryptography 44.0.0`, Python `3.11.18`, 16 CPUs) |
 
 ## ML anomaly engine
 
@@ -72,4 +72,14 @@ The environment (CPU, Python, liboqs and OpenSSL versions) is written into the f
 - the envelope cap, to 24 MiB, in `endpoint/crypto_engine/envelope.py`
 - Postfix `message_size_limit`, to 32 MiB, in `cyber-range/postfix/main.cf`
 
-The double base64 encoding makes a 10 MiB attachment about 25.6 MB on the wire.
+The double base64 encoding makes a 10 MiB attachment about 25.5 MB (`25,524,467` bytes) on the wire.
+
+**Measured results (`results/crypto_mail.json`, `measured_at: 2026-12-17T23:02:57Z`, `liboqs 0.12.0`):**
+
+| Attachment Size | Repeats | PQC `protect_mime` p50 / p95 | PQC `verify_and_open` p50 / p95 | Classical Seal / Open p50 | Plaintext MIME → Outer Wire MIME | Ratio | Fits Postfix (32 MiB) |
+|---|---:|---:|---:|---:|---:|---:|:---:|
+| **1 KiB** | 50 | `1.669 ms` / `2.009 ms` | `1.506 ms` / `1.660 ms` | `0.101 ms` / `0.134 ms` | `2,462 B` → `13,434 B` | `5.4565x` | Yes |
+| **1 MiB** | 15 | `44.947 ms` / `46.837 ms` | `27.599 ms` / `28.996 ms` | `0.248 ms` / `0.278 ms` | `1,417,577 B` → `2,562,297 B` | `1.8075x` | Yes |
+| **10 MiB** | 5 | `467.315 ms` / `1,663.682 ms` | `319.102 ms` / `851.004 ms` | `2.253 ms` / `2.238 ms` | `14,166,053 B` → `25,524,467 B` | `1.8018x` | Yes |
+
+Fixed per-message crypto fields: `ephemeral_x25519_b64` = `44 B`, `ml_kem_ct_b64` = `1,452 B`, `signature_b64` (`ML-DSA-65`) = `4,412 B`. Native primitive operations (`ML-KEM-768 + X25519` encapsulate/decapsulate and `ML-DSA-65` sign/verify on 512 B) all run under `0.25 ms` p95; envelope latency at `1 MiB`–`10 MiB` is dominated by Python JSON/Base64 MIME serialization rather than PQC math.

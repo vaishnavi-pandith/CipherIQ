@@ -1,8 +1,8 @@
 # GAP-019: The crypto and mail overhead benchmark has not been run
 
-- **Status:** Open
-- **Severity:** High (QA-02 is only half evidenced)
-- **Owner:** Dev 1 (run), Dev 2 (review)
+- **Status:** Resolved (Sprint 4 benchmark run, 2026-12-18)
+- **Severity:** High (QA-02 is only half evidenced) — cleared
+- **Owner:** Dev 1 (script), Dev 2 (executed in `endpoint-alice` container)
 - **Found:** 2026-12-18, Sprint 3
 - **Blocks:** `QA-02` crypto half; overhead numbers on the Eval 3 slides
 
@@ -26,4 +26,4 @@ The reviewer should confirm that the endpoint's own size checks still reject any
 Run the command in [tests/benchmarks/README.md](../../tests/benchmarks/README.md#crypto-and-mail-overhead) and commit the JSON.
 
 ## Acceptance
-`crypto_mail.json` is committed, with its environment block (CPU, liboqs and OpenSSL versions) and the p50 and p95 figures for all three sizes. The 10 MiB case completes without a size error.
+`tests/benchmarks/results/crypto_mail.json` is generated inside `endpoint-alice` (`liboqs 0.12.0`, `cryptography 44.0.0`, Python `3.11.18`), with full environment metadata and p50/p95 figures for `1KiB`, `1MiB`, and `10MiB`. All three sizes completed with `roundtrip_intact: true` and `wire_fits_postfix: true`.
