@@ -225,11 +225,25 @@ export function usePolicies() {
 
 // ---- Agents (Sprint 2, Dev 2 routes) --------------------------------------------------------
 
+/** Persisted tenant-scoped agent runs, newest first. */
+export function useAgentRuns() {
+  const key = useScopedKey("agent-runs");
+  return useQuery({
+    queryKey: key,
+    retry: false,
+    queryFn: () => unwrap(api.GET("/api/v1/agents/runs", { params: { query: { limit: 20 } } })),
+  });
+}
+
 /** Start a LangGraph run. The Idempotency-Key makes a double click return the same run. */
 export function useStartAgentRun() {
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ body, idempotencyKey }: { body: Schemas["AgentRunCreateRequest"]; idempotencyKey: string }) =>
       unwrap(api.POST("/api/v1/agents/runs", { params: { header: { "Idempotency-Key": idempotencyKey } }, body })),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ predicate: (q) => q.queryKey.includes("agent-runs") });
+    },
   });
 }
 
@@ -252,11 +266,22 @@ export function useCancelAgentRun(runId: string | null) {
       unwrap(api.POST("/api/v1/agents/runs/{run_id}/cancel", { params: { path: { run_id: runId! } }, body: { reason } })),
     onSuccess: (run) => {
       void queryClient.invalidateQueries({ predicate: (q) => q.queryKey.includes("agent-run") && q.queryKey.includes(run.id) });
+      void queryClient.invalidateQueries({ predicate: (q) => q.queryKey.includes("agent-runs") });
     },
   });
 }
 
 // ---- Remediation, approval & execution gateway (Sprint 2, Dev 2 routes) ---------------------
+
+/** Persisted tenant-scoped remediation plans, newest first. */
+export function useRemediationPlans() {
+  const key = useScopedKey("remediation-plans");
+  return useQuery({
+    queryKey: key,
+    retry: false,
+    queryFn: () => unwrap(api.GET("/api/v1/remediation/plans", { params: { query: { limit: 20 } } })),
+  });
+}
 
 export function useRemediationPlan(planId: string | null) {
   const key = useScopedKey("remediation-plan", planId);
@@ -269,9 +294,13 @@ export function useRemediationPlan(planId: string | null) {
 }
 
 export function useCreateRemediationPlan() {
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ body, idempotencyKey }: { body: Schemas["RemediationPlanCreateRequest"]; idempotencyKey: string }) =>
       unwrap(api.POST("/api/v1/remediation/plans", { params: { header: { "Idempotency-Key": idempotencyKey } }, body })),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ predicate: (q) => q.queryKey.includes("remediation-plans") });
+    },
   });
 }
 
@@ -287,7 +316,7 @@ export function useDecideApproval() {
         }),
       ),
     onSettled: () => {
-      void queryClient.invalidateQueries({ predicate: (q) => q.queryKey.includes("remediation-plan") });
+      void queryClient.invalidateQueries({ predicate: (q) => q.queryKey.includes("remediation-plan") || q.queryKey.includes("remediation-plans") });
     },
   });
 }
@@ -303,15 +332,28 @@ export function useExecutePlan() {
         }),
       ),
     onSettled: () => {
-      void queryClient.invalidateQueries({ predicate: (q) => q.queryKey.includes("remediation-plan") });
+      void queryClient.invalidateQueries({ predicate: (q) => q.queryKey.includes("remediation-plan") || q.queryKey.includes("remediation-plans") });
     },
   });
 }
 
 export function useTriggerVerification() {
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ body, idempotencyKey }: { body: Schemas["VerificationCreateRequest"]; idempotencyKey: string }) =>
       unwrap(api.POST("/api/v1/verification", { params: { header: { "Idempotency-Key": idempotencyKey } }, body })),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ predicate: (q) => q.queryKey.includes("verifications") || q.queryKey.includes("remediation-plan") || q.queryKey.includes("remediation-plans") });
+    },
+  });
+}
+
+export function useVerifications() {
+  const key = useScopedKey("verifications");
+  return useQuery({
+    queryKey: key,
+    retry: false,
+    queryFn: () => unwrap(api.GET("/api/v1/verification", { params: { query: { limit: 20 } } })),
   });
 }
 

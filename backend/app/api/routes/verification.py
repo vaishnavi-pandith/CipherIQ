@@ -3,7 +3,7 @@
 from collections.abc import Callable
 from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
 
-from fastapi import APIRouter, BackgroundTasks, Depends, Header
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, Query
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -11,7 +11,7 @@ from app.auth.rbac import AuthContext, require_roles
 from app.core.database import get_db, get_session_factory
 from app.core.errors import AppError
 from app.models.tables import ActionExecution, Job, VerificationResult
-from app.schemas.common import JobAcceptedResponse
+from app.schemas.common import JobAcceptedResponse, PaginatedResponse
 from app.schemas.verification import (
     VerificationCreateRequest,
     VerificationReceiptRequest,
@@ -180,13 +180,44 @@ def trigger_verification(
     )
 
 
+@router.get("/verification", response_model=PaginatedResponse[VerificationResultResponse])
+def list_verifications(
+    limit: int = Query(default=20, ge=1, le=100),
+    auth: AuthContext = Depends(
+        require_roles("viewer", "analyst", "operator", "approver", "auditor", "admin")
+    ),
+    db: Session = Depends(get_db),
+) -> PaginatedResponse[VerificationResultResponse]:
+    """List persisted verification results (excluding internal baseline snapshots)."""
+    query = db.query(VerificationResult).filter(
+        VerificationResult.tenant_id == auth.tenant_id,
+        VerificationResult.verifier_actor != "baseline-snapshot",
+    )
+    total = query.count()
+    rows = query.order_by(VerificationResult.created_at.desc()).limit(limit).all()
+    items = [
+        VerificationResultResponse(
+            id=r.id,
+            action_id=r.action_id,
+            verdict=r.verdict,
+            before_state=r.before_state,
+            after_state=r.after_state,
+            evidence_ids=r.evidence_ids,
+            verifier_actor=r.verifier_actor,
+            created_at=r.created_at,
+        )
+        for r in rows
+    ]
+    return PaginatedResponse(items=items, next_cursor=None, total=total)
+
+
 @router.get(
     "/verification/{verification_id}", response_model=VerificationResultResponse
 )
 def get_verification(
     verification_id: UUID,
     auth: AuthContext = Depends(
-        require_roles("viewer", "analyst", "operator", "auditor", "admin")
+        require_roles("viewer", "analyst", "operator", "approver", "auditor", "admin")
     ),
     db: Session = Depends(get_db),
 ) -> VerificationResultResponse:

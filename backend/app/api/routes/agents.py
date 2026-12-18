@@ -119,6 +119,23 @@ def start_agent_run(
     )
 
 
+@router.get("/agents/runs", response_model=PaginatedResponse[AgentRunDetailResponse])
+def list_agent_runs(
+    limit: int = Query(default=20, ge=1, le=100),
+    auth: AuthContext = Depends(require_roles("analyst", "approver", "operator", "auditor", "admin")),
+    db: Session = Depends(get_db),
+) -> PaginatedResponse[AgentRunDetailResponse]:
+    """List tenant-scoped agent runs ordered newest first."""
+    query = db.query(AgentRun).filter(AgentRun.tenant_id == auth.tenant_id)
+    total = query.count()
+    rows = query.order_by(AgentRun.created_at.desc()).limit(limit).all()
+    return PaginatedResponse(
+        items=[_to_run_detail(r) for r in rows],
+        next_cursor=None,
+        total=total,
+    )
+
+
 @router.get("/agents/runs/{run_id}", response_model=AgentRunDetailResponse)
 def get_agent_run(
     run_id: UUID,

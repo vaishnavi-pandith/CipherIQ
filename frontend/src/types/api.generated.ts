@@ -11,7 +11,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * List Agent Runs
+         * @description List tenant-scoped agent runs ordered newest first.
+         */
+        get: operations["list_agent_runs_api_v1_agents_runs_get"];
         put?: never;
         /**
          * Start Agent Run
@@ -560,7 +564,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * List Remediation Plans
+         * @description List tenant-scoped remediation plans ordered newest first.
+         */
+        get: operations["list_remediation_plans_api_v1_remediation_plans_get"];
         put?: never;
         /**
          * Create Remediation Plan
@@ -783,7 +791,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * List Verifications
+         * @description List persisted verification results (excluding internal baseline snapshots).
+         */
+        get: operations["list_verifications_api_v1_verification_get"];
         put?: never;
         /** Trigger Verification */
         post: operations["trigger_verification_api_v1_verification_post"];
@@ -1658,6 +1670,15 @@ export interface components {
             /** Total */
             total?: number | null;
         };
+        /** PaginatedResponse[AgentRunDetailResponse] */
+        PaginatedResponse_AgentRunDetailResponse_: {
+            /** Items */
+            items: components["schemas"]["AgentRunDetailResponse"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+            /** Total */
+            total?: number | null;
+        };
         /** PaginatedResponse[AssetSummary] */
         PaginatedResponse_AssetSummary_: {
             /** Items */
@@ -1712,6 +1733,15 @@ export interface components {
             /** Total */
             total?: number | null;
         };
+        /** PaginatedResponse[RemediationPlanResponse] */
+        PaginatedResponse_RemediationPlanResponse_: {
+            /** Items */
+            items: components["schemas"]["RemediationPlanResponse"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+            /** Total */
+            total?: number | null;
+        };
         /** PaginatedResponse[ReportResponse] */
         PaginatedResponse_ReportResponse_: {
             /** Items */
@@ -1725,6 +1755,15 @@ export interface components {
         PaginatedResponse_SessionSummary_: {
             /** Items */
             items: components["schemas"]["SessionSummary"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+            /** Total */
+            total?: number | null;
+        };
+        /** PaginatedResponse[VerificationResultResponse] */
+        PaginatedResponse_VerificationResultResponse_: {
+            /** Items */
+            items: components["schemas"]["VerificationResultResponse"][];
             /** Next Cursor */
             next_cursor?: string | null;
             /** Total */
@@ -1822,6 +1861,10 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** Latest Action Id */
+            latest_action_id?: string | null;
+            /** Latest Verification Id */
+            latest_verification_id?: string | null;
             /** Plan Hash */
             plan_hash: string;
             /** Policy Version */
@@ -2217,6 +2260,37 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    list_agent_runs_api_v1_agents_runs_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedResponse_AgentRunDetailResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     start_agent_run_api_v1_agents_runs_post: {
         parameters: {
             query?: never;
@@ -3259,6 +3333,37 @@ export interface operations {
             };
         };
     };
+    list_remediation_plans_api_v1_remediation_plans_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedResponse_RemediationPlanResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     create_remediation_plan_api_v1_remediation_plans_post: {
         parameters: {
             query?: never;
@@ -3668,6 +3773,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SessionAnomaly"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_verifications_api_v1_verification_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedResponse_VerificationResultResponse_"];
                 };
             };
             /** @description Validation Error */

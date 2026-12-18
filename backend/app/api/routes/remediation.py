@@ -2,15 +2,15 @@
 
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, Header
+from fastapi import APIRouter, Depends, Header, Query
 from sqlalchemy.orm import Session
 
 from app.auth.rbac import AuthContext, require_roles
 from app.core.database import get_db
 from app.core.errors import AppError
-from app.models.tables import Approval, Job
+from app.models.tables import ActionExecution, Approval, Job, RemediationPlan, VerificationResult
 from app.policies.remediation import RemediationGateway
-from app.schemas.common import JobAcceptedResponse
+from app.schemas.common import JobAcceptedResponse, PaginatedResponse
 from app.schemas.policy import (
     ApprovalDecisionRequest,
     ApprovalRecordResponse,
@@ -58,23 +58,34 @@ def create_remediation_plan(
     )
 
 
-@router.get("/remediation/plans/{plan_id}", response_model=RemediationPlanResponse)
-def get_remediation_plan(
-    plan_id: UUID,
-    auth: AuthContext = Depends(require_roles("analyst", "operator", "approver", "auditor", "admin")),
-    db: Session = Depends(get_db),
-) -> RemediationPlanResponse:
-    """Return tenant-scoped remediation plan details and canonical plan_hash."""
-    plan = _gateway.get_plan(db, tenant_id=auth.tenant_id, plan_id=plan_id)
+def _to_plan_response(db: Session, tenant_id: UUID, plan: RemediationPlan) -> RemediationPlanResponse:
     effects = [
         f"{a.get('action_type')} -> {a.get('profile') or a.get('min_tls_version') or 'hardened'}"
         for a in plan.actions
     ]
     approval_id = (
         db.query(Approval.id)
-        .filter(Approval.tenant_id == auth.tenant_id, Approval.plan_id == plan.id)
+        .filter(Approval.tenant_id == tenant_id, Approval.plan_id == plan.id)
         .order_by(Approval.created_at.desc())
         .scalar()
+    )
+    latest_action_id = (
+        db.query(ActionExecution.id)
+        .filter(ActionExecution.tenant_id == tenant_id, ActionExecution.plan_id == plan.id)
+        .order_by(ActionExecution.created_at.desc())
+        .scalar()
+    )
+    latest_verification_id = (
+        db.query(VerificationResult.id)
+        .filter(
+            VerificationResult.tenant_id == tenant_id,
+            VerificationResult.action_id == latest_action_id,
+            VerificationResult.verifier_actor != "baseline-snapshot",
+        )
+        .order_by(VerificationResult.created_at.desc())
+        .scalar()
+        if latest_action_id is not None
+        else None
     )
     return RemediationPlanResponse(
         id=plan.id,
@@ -87,7 +98,37 @@ def get_remediation_plan(
         status=plan.status,
         expires_at=plan.expires_at,
         approval_id=approval_id,
+        latest_action_id=latest_action_id,
+        latest_verification_id=latest_verification_id,
     )
+
+
+@router.get("/remediation/plans", response_model=PaginatedResponse[RemediationPlanResponse])
+def list_remediation_plans(
+    limit: int = Query(default=20, ge=1, le=100),
+    auth: AuthContext = Depends(require_roles("analyst", "operator", "approver", "auditor", "admin")),
+    db: Session = Depends(get_db),
+) -> PaginatedResponse[RemediationPlanResponse]:
+    """List tenant-scoped remediation plans ordered newest first."""
+    query = db.query(RemediationPlan).filter(RemediationPlan.tenant_id == auth.tenant_id)
+    total = query.count()
+    rows = query.order_by(RemediationPlan.created_at.desc()).limit(limit).all()
+    return PaginatedResponse(
+        items=[_to_plan_response(db, auth.tenant_id, p) for p in rows],
+        next_cursor=None,
+        total=total,
+    )
+
+
+@router.get("/remediation/plans/{plan_id}", response_model=RemediationPlanResponse)
+def get_remediation_plan(
+    plan_id: UUID,
+    auth: AuthContext = Depends(require_roles("analyst", "operator", "approver", "auditor", "admin")),
+    db: Session = Depends(get_db),
+) -> RemediationPlanResponse:
+    """Return tenant-scoped remediation plan details and canonical plan_hash."""
+    plan = _gateway.get_plan(db, tenant_id=auth.tenant_id, plan_id=plan_id)
+    return _to_plan_response(db, auth.tenant_id, plan)
 
 
 @router.post("/approvals/{approval_id}", response_model=ApprovalRecordResponse)

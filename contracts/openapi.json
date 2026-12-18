@@ -1952,6 +1952,44 @@
         "title": "PaginatedResponse[AgentEventResponse]",
         "type": "object"
       },
+      "PaginatedResponse_AgentRunDetailResponse_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AgentRunDetailResponse"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "PaginatedResponse[AgentRunDetailResponse]",
+        "type": "object"
+      },
       "PaginatedResponse_AssetSummary_": {
         "properties": {
           "items": {
@@ -2180,6 +2218,44 @@
         "title": "PaginatedResponse[PolicyResponse]",
         "type": "object"
       },
+      "PaginatedResponse_RemediationPlanResponse_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RemediationPlanResponse"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "PaginatedResponse[RemediationPlanResponse]",
+        "type": "object"
+      },
       "PaginatedResponse_ReportResponse_": {
         "properties": {
           "items": {
@@ -2254,6 +2330,44 @@
           "items"
         ],
         "title": "PaginatedResponse[SessionSummary]",
+        "type": "object"
+      },
+      "PaginatedResponse_VerificationResultResponse_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/VerificationResultResponse"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "PaginatedResponse[VerificationResultResponse]",
         "type": "object"
       },
       "PlanExecuteRequest": {
@@ -2490,6 +2604,30 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "latest_action_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Action Id"
+          },
+          "latest_verification_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Verification Id"
           },
           "plan_hash": {
             "title": "Plan Hash",
@@ -3486,6 +3624,55 @@
   "openapi": "3.1.0",
   "paths": {
     "/api/v1/agents/runs": {
+      "get": {
+        "description": "List tenant-scoped agent runs ordered newest first.",
+        "operationId": "list_agent_runs_api_v1_agents_runs_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedResponse_AgentRunDetailResponse_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Agent Runs",
+        "tags": [
+          "agents"
+        ]
+      },
       "post": {
         "description": "Create and enqueue a 6-agent LangGraph run within an authorized scope.",
         "operationId": "start_agent_run_api_v1_agents_runs_post",
@@ -5602,6 +5789,55 @@
       }
     },
     "/api/v1/remediation/plans": {
+      "get": {
+        "description": "List tenant-scoped remediation plans ordered newest first.",
+        "operationId": "list_remediation_plans_api_v1_remediation_plans_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedResponse_RemediationPlanResponse_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Remediation Plans",
+        "tags": [
+          "remediation"
+        ]
+      },
       "post": {
         "description": "Propose a scoped remediation plan with canonical plan_hash and pending approval.",
         "operationId": "create_remediation_plan_api_v1_remediation_plans_post",
@@ -6456,6 +6692,55 @@
       }
     },
     "/api/v1/verification": {
+      "get": {
+        "description": "List persisted verification results (excluding internal baseline snapshots).",
+        "operationId": "list_verifications_api_v1_verification_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedResponse_VerificationResultResponse_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Verifications",
+        "tags": [
+          "verification"
+        ]
+      },
       "post": {
         "operationId": "trigger_verification_api_v1_verification_post",
         "parameters": [

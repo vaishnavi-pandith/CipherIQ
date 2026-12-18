@@ -52,7 +52,7 @@ interface MockPlan {
 
 const RUN_ROLES = ["analyst"] as const;
 const PLAN_VIEWERS = ["operator", "approver"] as const;
-const VERIFICATION_READERS = ["viewer", "analyst", "operator", "auditor", "admin"] as const;
+const VERIFICATION_READERS = ["viewer", "analyst", "operator", "approver", "auditor", "admin"] as const;
 const PLAN_TTL_MS = 30 * 60_000;
 
 const actorOf = (ctx: Pick<Ctx, "role" | "tenant">) => `${ctx.role}@${ctx.tenant}.local`;
@@ -322,6 +322,13 @@ export function createSprint2Mocks(deps: { jobs: () => Map<string, JobRecord>; a
         });
       },
     },
+    "GET /api/v1/agents/runs": {
+      roles: [...RUN_ROLES, "approver", "operator", "auditor", "admin"],
+      handle: (ctx) => {
+        const items = [...runs.values()].filter((r) => r.tenant === ctx.tenant).reverse().map(runDetail);
+        return json(200, { items, next_cursor: null, total: items.length });
+      },
+    },
     "GET /api/v1/agents/runs/{run_id}": {
       roles: RUN_ROLES,
       handle: (ctx) => {
@@ -380,6 +387,19 @@ export function createSprint2Mocks(deps: { jobs: () => Map<string, JobRecord>; a
           deps.jobs().set(jobId, { polls: 0, tenant: ctx.tenant, kind: "remediation_plan", resourceId: plan.id });
           return json(202, { job_id: jobId, status: "queued", status_url: `/api/v1/jobs/${jobId}` } satisfies Schemas["JobAcceptedResponse"]);
         });
+      },
+    },
+    "GET /api/v1/remediation/plans": {
+      roles: PLAN_VIEWERS,
+      handle: (ctx) => {
+        const items = [...plans.values()]
+          .filter((p) => p.tenant === ctx.tenant)
+          .reverse()
+          .map((p) => {
+            if (p.plan.status === "awaiting_approval" && expired(p)) p.plan.status = "expired";
+            return p.plan;
+          });
+        return json(200, { items, next_cursor: null, total: items.length });
       },
     },
     "GET /api/v1/remediation/plans/{plan_id}": {
@@ -521,6 +541,16 @@ export function createSprint2Mocks(deps: { jobs: () => Map<string, JobRecord>; a
           });
           return json(202, { job_id: jobId, status: "queued", status_url: `/api/v1/jobs/${jobId}` } satisfies Schemas["JobAcceptedResponse"]);
         });
+      },
+    },
+    "GET /api/v1/verification": {
+      roles: VERIFICATION_READERS,
+      handle: (ctx) => {
+        const items = [...verifications.values()]
+          .filter((v) => v.tenant === ctx.tenant && v.result !== null)
+          .map((v) => v.result!)
+          .reverse();
+        return json(200, { items, next_cursor: null, total: items.length });
       },
     },
     "GET /api/v1/verification/{verification_id}": {

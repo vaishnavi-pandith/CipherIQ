@@ -44,6 +44,8 @@ class RemediationPlanResponse(BaseModel):
     status: str
     expires_at: datetime
     approval_id: UUID | None = None
+    latest_action_id: UUID | None = None
+    latest_verification_id: UUID | None = None
 
 
 class ApprovalDecisionRequest(BaseModel):
